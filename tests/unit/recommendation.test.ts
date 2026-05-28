@@ -164,61 +164,102 @@ describe('Palier 3c — replay baseline getRecCases', () => {
     expect(found.length).toBeGreaterThan(0);
   });
 
-  // Test de tous les cas avec compteur d'écarts
-  it('57 cas baseline : ≥ 45/57 sur best (10 écarts documentés)', () => {
-    const cases = (baseline as { getRecCases: BaselineCase[] }).getRecCases;
+  // ───────────────────────────────────────────────────────────────────────────
+  // Quarantaine : 10 cas dont la baseline a été générée sous une sémantique
+  // budget MENSUELLE (budgets 200–3000 = €/mois), alors que le moteur utilise
+  // désormais un budget PRIX D'ACHAT (€, cf. décision Q1, vérifiée scoring.ts/
+  // filters.ts). Conséquence : sur ces cas le filtre budget rejette tous les
+  // véhicules réels, scorePt retombe sur les refPrices par défaut (bev:34000 vs
+  // die:24000), ce qui pénalise structurellement le BEV et fait basculer `best`.
+  // Ce n'est PAS un bug moteur : c'est une fixture périmée. Fix réel = régénérer
+  // baseline_expected.json avec budgets prix d'achat (nécessite le générateur
+  // Python getRecCases, non versionné ici). En attendant : quarantaine explicite.
+  // Voir issues #4 / #5. NE PAS « corriger » le moteur pour matcher ces cas.
+  // ───────────────────────────────────────────────────────────────────────────
+  const STALE_BUDGET_SEMANTIC = new Set<string>([
+    'rec_025_commuter_fr_long_cost',
+    'rec_026_commuter_fr_long_ratio',
+    'rec_029_commuter_de_long_cost',
+    'rec_030_commuter_de_long_ratio',
+    'rec_031_commuter_de_vlong_cost',
+    'rec_033_commuter_nl_long_cost',
+    'rec_034_commuter_nl_long_ratio',
+    'rec_035_commuter_nl_vlong_cost',
+    'rec_047_ev_nl_body_any',
+    "rec_048_ev_nl_body_['compact']",
+  ]);
+
+  // Sur le sous-ensemble VALIDE (hors fixtures périmées), on exige 100 %.
+  it('cas baseline valides : 100 % sur best (hors fixtures budget périmées)', () => {
+    const cases = (baseline as { getRecCases: BaselineCase[] }).getRecCases.filter(
+      (c) => !STALE_BUDGET_SEMANTIC.has(c.id),
+    );
     let ok = 0;
     const failures: string[] = [];
     for (const c of cases) {
       const { stRef, country } = mapInput(c.inputs);
       try {
         const rec = getRec(DB, stRef, country);
-        if (rec.best === c.output.best) {
-          ok++;
-        } else {
-          failures.push(`${c.id}: expected best=${c.output.best}, got ${rec.best}`);
-        }
+        if (rec.best === c.output.best) ok++;
+        else failures.push(`${c.id}: expected best=${c.output.best}, got ${rec.best}`);
       } catch (e) {
         failures.push(`${c.id}: ERROR ${e instanceof Error ? e.message : e}`);
       }
     }
     // eslint-disable-next-line no-console
-    console.log(`best : ${ok}/${cases.length} verts`);
-    if (failures.length > 0 && failures.length <= 10) {
+    console.log(`best (valides) : ${ok}/${cases.length} verts`);
+    if (failures.length) {
       // eslint-disable-next-line no-console
-      console.log('Échecs (max 10) :', failures.slice(0, 10));
+      console.log('Régressions inattendues :', failures);
     }
-    // Critère Palier 3c : ≥45/57. Les 10 écarts (commuter long/vlong + ev_nl)
-    // sont reportés au backlog Hardening (cf. BACKLOG-HARDENING).
-    expect(ok).toBeGreaterThanOrEqual(45);
+    // 100 % du sous-ensemble valide : toute baisse = vraie régression moteur.
+    expect(ok).toBe(cases.length);
   });
 
-  it('57 cas baseline : ≥ 45/57 sur refCar.id', () => {
-    const cases = (baseline as { getRecCases: BaselineCase[] }).getRecCases;
+  // Garde-fou : on fige le nombre de cas périmés. S'il change (un fix de fixture
+  // en répare, ou une vraie régression en crée un nouveau), ce test alerte.
+  it('quarantaine budget : exactement 10 cas périmés, tous toujours en échec', () => {
+    const cases = (baseline as { getRecCases: BaselineCase[] }).getRecCases.filter(
+      (c) => STALE_BUDGET_SEMANTIC.has(c.id),
+    );
+    expect(cases.length).toBe(10);
+    let stillFailing = 0;
+    for (const c of cases) {
+      const { stRef, country } = mapInput(c.inputs);
+      const rec = getRec(DB, stRef, country);
+      if (rec.best !== c.output.best) stillFailing++;
+    }
+    // eslint-disable-next-line no-console
+    console.log(`quarantaine : ${stillFailing}/10 toujours en échec (attendu 10)`);
+    expect(stillFailing).toBe(10);
+  });
+
+  it('cas baseline valides : 100 % sur refCar.id (hors fixtures périmées)', () => {
+    const cases = (baseline as { getRecCases: BaselineCase[] }).getRecCases.filter(
+      (c) => !STALE_BUDGET_SEMANTIC.has(c.id),
+    );
     let ok = 0;
     const failures: string[] = [];
     for (const c of cases) {
       const { stRef, country } = mapInput(c.inputs);
       try {
         const rec = getRec(DB, stRef, country);
-        if (rec.refCar.id === c.output.refCar.id) {
-          ok++;
-        } else {
+        if (rec.refCar.id === c.output.refCar.id) ok++;
+        else
           failures.push(
             `${c.id}: expected refCar.id=${c.output.refCar.id}, got ${rec.refCar.id}`,
           );
-        }
       } catch {
         // ignored
       }
     }
     // eslint-disable-next-line no-console
-    console.log(`refCar.id : ${ok}/${cases.length} verts`);
-    if (failures.length > 0 && failures.length <= 5) {
+    console.log(`refCar.id (valides) : ${ok}/${cases.length} verts`);
+    if (failures.length) {
       // eslint-disable-next-line no-console
-      console.log('Échecs (max 5) :', failures.slice(0, 5));
+      console.log('Régressions inattendues :', failures);
     }
-    expect(ok).toBeGreaterThanOrEqual(45);
+    expect(ok).toBe(cases.length);
   });
 
   it('57 cas baseline : ≥ 50/57 sur bodySegs', () => {
