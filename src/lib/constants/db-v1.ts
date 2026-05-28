@@ -3,13 +3,17 @@
  *
  * 307 véhicules dans l'ordre canonique V1 (urbains/petits → premium/SUV).
  *
- * Cet export est utilisé par les tests de baseline pour matcher exactement
- * le comportement V1. Le `vehicle_catalog.json` du Palier 3c a parfois des
- * `_legacy_db.db_seg` divergents (ex: yaris_hev avec seg=[compact,coupe_sport]
- * au lieu de [small]) — ce fichier est la source de vérité fidèle V1.
+ * ⚠️ FIXTURE DE TEST EXCLUSIVE — N'EST PLUS SOURCE DE PRODUCTION (2026-05-28).
  *
- * En production, le DB de V2 devrait être construit depuis vehicle_catalog
- * mais avec les `db_seg` réalignés sur ces valeurs canoniques.
+ * Depuis le réalignement du catalogue (annexe C, chantiers 1-3), le SSOT est
+ * `vehicle_catalog.json` et l'endpoint /api/recommend utilise
+ * `buildDbFromCatalog()`. DB_V1 ne sert plus QU'À valider la non-régression des
+ * 57 cas baseline historiques (recommendation.test.ts). Ne jamais le réintroduire
+ * comme source de prod : le catalogue réaligné est équivalent sur le commun (293
+ * véhicules, baseline 47/47) et couvre 83 véhicules de plus.
+ *
+ * Historique : les `_legacy_db.db_seg` divergents du catalogue (ex: yaris_hev en
+ * [compact,coupe_sport]) ont été corrigés vers les valeurs canoniques DB_V1.
  */
 
 import type { Vehicle } from '../types';
