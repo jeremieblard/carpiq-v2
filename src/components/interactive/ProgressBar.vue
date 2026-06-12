@@ -26,6 +26,8 @@ import {
 const props = defineProps<{
   /** Libellés des 4 classes (i18n), indexés par ClassId. */
   labels: Record<ClassId, string>;
+  /** Gabarit « Étape {n} sur {total} » traduit (optionnel). */
+  stepLabel?: string;
 }>();
 
 const answers = useStore($answers);
@@ -55,10 +57,20 @@ const steps = computed<StepView[]>(() =>
 function onStepClick(s: StepView): void {
   if (s.reachable) goToClass(s.id);
 }
+
+// Indicateur textuel spec « Étape X sur 4 » (annexe A §7.2).
+const stepText = computed(() => {
+  const idx = CLASS_ORDER.indexOf(current.value) + 1;
+  const tpl = props.stepLabel ?? 'Étape {n} sur {total}';
+  return tpl.replace('{n}', String(idx)).replace('{total}', String(CLASS_ORDER.length));
+});
 </script>
 
 <template>
   <nav class="pb" :aria-label="`Étape ${progress.done} sur ${progress.total}`">
+    <p class="pb__indicator">
+      <span class="pb__step-text">{{ stepText }}</span>
+    </p>
     <ol class="pb__steps">
       <li
         v-for="s in steps"
@@ -83,40 +95,56 @@ function onStepClick(s: StepView): void {
         <span class="pb__label">{{ s.label }}</span>
       </li>
     </ol>
-    <div class="pb__track" aria-hidden="true">
-      <div class="pb__fill" :style="{ width: `${progress.ratio * 100}%` }" />
-    </div>
   </nav>
 </template>
 
 <style scoped>
 .pb {
   width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.pb__indicator {
+  display: flex;
+  margin: 0;
+  padding-top: 0.35rem; /* aligne « Étape » avec le centre des pastilles */
+  flex: 0 0 auto;
+  font-size: var(--text-sm, 0.8rem);
+}
+.pb__step-text {
+  font-weight: 600;
+  color: var(--pb-muted, #6b6b7b);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 .pb__steps {
   display: flex;
   justify-content: space-between;
   list-style: none;
-  margin: 0 0 0.75rem;
+  margin: 0;
   padding: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  opacity: 0.9;
 }
 .pb__step {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.3rem;
   flex: 1;
   min-width: 0;
 }
 .pb__dot {
-  width: 2rem;
-  height: 2rem;
+  width: 1.6rem;
+  height: 1.6rem;
   border-radius: 50%;
   border: 2px solid var(--pb-border, #d9d9e0);
   background: var(--pb-bg, #fff);
   color: var(--pb-muted, #6b6b7b);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.72rem;
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -149,18 +177,6 @@ function onStepClick(s: StepView): void {
 .pb__step--current .pb__label {
   color: var(--pb-fg, #1a1a24);
   font-weight: 600;
-}
-.pb__track {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--pb-track, #e3e3ea);
-  overflow: hidden;
-}
-.pb__fill {
-  height: 100%;
-  background: var(--pb-accent, #1f6feb);
-  border-radius: 999px;
-  transition: width 0.3s ease;
 }
 @media (max-width: 520px) {
   .pb__label {

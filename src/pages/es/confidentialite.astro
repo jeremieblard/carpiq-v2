@@ -1,0 +1,137 @@
+---
+/**
+ * Page « Politique de confidentialité » — `/fr/confidentialite` et `/en/confidentialite`.
+ *
+ * Cible du lien du bandeau de consentement (ConsentBanner). Décrit le tracking
+ * comportemental V2 : événements anonymes, catégories de consentement
+ * (essentiels / analyse / B2B), stockage Supabase, agrégats k-anonymisés, droits RGPD.
+ *
+ * Contenu bilingue inline (objet `c` choisi selon la langue) — aucune nouvelle
+ * clé i18n requise. Les passages [À COMPLÉTER] sont des éléments juridiques/société
+ * à renseigner par tes soins (raison sociale, adresse, contact DPO, durées, région d'hébergement).
+ *
+ * Placement : à mettre là où vivent tes autres pages [lang] (ex.
+ * `src/pages/[lang]/confidentialite.astro`, ou `src/pages/fr/` + un ré-export `src/pages/en/`).
+ */
+import BaseLayout from '../../components/layouts/BaseLayout.astro';
+import Header from '../../components/molecules/Header.astro';
+import Footer from '../../components/molecules/Footer.astro';
+import { getLangFromUrl, useT } from '../../i18n';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useT(lang);
+
+const fr = {
+  title: 'Politique de confidentialité',
+  intro:
+    "Cette page explique quelles données CarPIQ collecte lorsque vous utilisez le service, pourquoi, et comment vous gardez le contrôle. Nous appliquons une logique de minimisation : par défaut, vos interactions sont enregistrées de façon anonyme et uniquement avec votre consentement.",
+  sections: [
+    {
+      h: '1. Responsable du traitement',
+      p: "Le responsable du traitement est [À COMPLÉTER : raison sociale], [À COMPLÉTER : adresse]. Pour toute question relative à vos données : [À COMPLÉTER : adresse e-mail de contact / DPO].",
+    },
+    {
+      h: '2. Données que nous collectons',
+      p: "Avec votre consentement, nous enregistrons des événements d'usage anonymes : pages et écrans consultés, étapes du parcours, critères saisis, véhicules vus ou ajoutés au garage. Ces événements sont rattachés à un identifiant anonyme aléatoire (stocké sur votre appareil) et à un identifiant de session temporaire — jamais à votre nom, e-mail ou adresse, sauf si vous créez un compte. Nous ne vendons aucune donnée.",
+    },
+    {
+      h: '3. Finalités et base légale',
+      p: "Les données analytiques servent à améliorer le service (comprendre les parcours, corriger les points de friction). Les agrégats statistiques peuvent être partagés à des fins professionnelles (B2B) uniquement sous forme agrégée et anonymisée. La base légale est votre consentement (RGPD art. 6.1.a), recueilli via le bandeau de consentement et révocable à tout moment.",
+    },
+    {
+      h: '4. Vos choix de consentement',
+      p: "Le bandeau distingue trois catégories : (a) Essentiels — strictement nécessaires au fonctionnement, toujours actifs ; (b) Analyse — mesure d'audience anonyme ; (c) B2B — alimentation d'agrégats statistiques anonymisés. Vous pouvez accepter, refuser ou personnaliser, et modifier votre choix quand vous le souhaitez (en effaçant les préférences enregistrées dans votre navigateur).",
+    },
+    {
+      h: '5. Anonymisation et agrégation',
+      p: "Les statistiques partagées à des tiers ne sont publiées que lorsqu'un seuil minimal d'utilisateurs distincts est atteint (k-anonymat), de sorte qu'aucune ligne ne puisse être rattachée à une personne. Les tables d'agrégats ne contiennent jamais d'identifiants individuels.",
+    },
+    {
+      h: '6. Hébergement et sous-traitants',
+      p: "Les événements sont stockés via Supabase (hébergement : [À COMPLÉTER : région, ex. UE]). L'accès est restreint et protégé par des règles de sécurité au niveau des lignes (RLS). [À COMPLÉTER : autres sous-traitants éventuels, ex. analytics tiers].",
+    },
+    {
+      h: '7. Durée de conservation',
+      p: "Les événements bruts sont conservés [À COMPLÉTER : durée, ex. 14 mois] puis supprimés ou anonymisés ; les agrégats statistiques, anonymes par construction, sont conservés sans limite.",
+    },
+    {
+      h: '8. Vos droits',
+      p: "Conformément au RGPD, vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité, ainsi que du droit de retirer votre consentement à tout moment. Pour exercer ces droits : [À COMPLÉTER : adresse e-mail]. Vous pouvez aussi introduire une réclamation auprès de l'autorité de protection des données compétente.",
+    },
+    {
+      h: '9. Mise à jour',
+      p: "Cette politique peut évoluer. Dernière mise à jour : [À COMPLÉTER : date].",
+    },
+  ],
+};
+
+const en = {
+  title: 'Privacy Policy',
+  intro:
+    'This page explains what data CarPIQ collects when you use the service, why, and how you stay in control. We follow a data-minimisation approach: by default your interactions are recorded anonymously and only with your consent.',
+  sections: [
+    {
+      h: '1. Data controller',
+      p: 'The data controller is [TO COMPLETE: legal entity], [TO COMPLETE: address]. For any question about your data: [TO COMPLETE: contact / DPO email].',
+    },
+    {
+      h: '2. Data we collect',
+      p: 'With your consent, we record anonymous usage events: pages and screens viewed, funnel steps, criteria entered, vehicles viewed or added to the garage. These events are tied to a random anonymous identifier (stored on your device) and a temporary session identifier — never to your name, email or address, unless you create an account. We never sell any data.',
+    },
+    {
+      h: '3. Purposes and legal basis',
+      p: 'Analytics data is used to improve the service (understand journeys, fix friction points). Aggregate statistics may be shared for business (B2B) purposes only in aggregated, anonymised form. The legal basis is your consent (GDPR art. 6.1.a), collected via the consent banner and revocable at any time.',
+    },
+    {
+      h: '4. Your consent choices',
+      p: 'The banner distinguishes three categories: (a) Essential — strictly necessary, always on; (b) Analytics — anonymous audience measurement; (c) B2B — feeding anonymised aggregate statistics. You can accept, reject or customise, and change your choice whenever you wish (by clearing the preferences stored in your browser).',
+    },
+    {
+      h: '5. Anonymisation and aggregation',
+      p: 'Statistics shared with third parties are only published once a minimum number of distinct users is reached (k-anonymity), so that no row can be linked to an individual. Aggregate tables never contain individual identifiers.',
+    },
+    {
+      h: '6. Hosting and processors',
+      p: 'Events are stored via Supabase (hosting: [TO COMPLETE: region, e.g. EU]). Access is restricted and protected by row-level security (RLS). [TO COMPLETE: any other processors, e.g. third-party analytics].',
+    },
+    {
+      h: '7. Retention',
+      p: 'Raw events are kept for [TO COMPLETE: duration, e.g. 14 months] then deleted or anonymised; aggregate statistics, anonymous by design, are kept indefinitely.',
+    },
+    {
+      h: '8. Your rights',
+      p: 'Under the GDPR you have the right of access, rectification, erasure, restriction, objection and portability, and the right to withdraw your consent at any time. To exercise these rights: [TO COMPLETE: email]. You may also lodge a complaint with the competent data protection authority.',
+    },
+    {
+      h: '9. Updates',
+      p: 'This policy may change. Last updated: [TO COMPLETE: date].',
+    },
+  ],
+};
+
+const c = lang === 'fr' ? fr : en;
+---
+
+<BaseLayout lang={lang} title={`${c.title} — CarPIQ`} description={c.intro}>
+  <Header lang={lang} currentPath={Astro.url.pathname} />
+
+  <main class="mx-auto max-w-3xl px-4 sm:px-6 py-12">
+    <h1 class="text-3xl font-semibold text-teal-800 mb-4" style="font-family: var(--font-display, serif);">
+      {c.title}
+    </h1>
+    <p class="text-gray-700 leading-relaxed mb-8">{c.intro}</p>
+
+    {
+      c.sections.map((s) => (
+        <section class="mb-7">
+          <h2 class="text-xl font-semibold text-gray-900 mb-2" style="font-family: var(--font-display, serif);">
+            {s.h}
+          </h2>
+          <p class="text-gray-700 leading-relaxed">{s.p}</p>
+        </section>
+      ))
+    }
+  </main>
+
+  <Footer lang={lang} />
+</BaseLayout>

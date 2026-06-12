@@ -1,0 +1,65 @@
+---
+/**
+ * src/pages/[lang]/garage.astro — Page garage virtuel (§20, Phase 5).
+ * noindex (page utilisateur). Monte l'îlot GarageView (client:load) qui lit le
+ * store localStorage. Libellés FR passés en prop (i18n résolu côté serveur ;
+ * une seule langue pour l'instant, comme les pages véhicules).
+ */
+// Mode SSR : forcer le prérendu statique pour que getStaticPaths() soit pris en compte.
+export const prerender = true;
+
+import BaseLayout from '../../components/layouts/BaseLayout.astro';
+import GarageView from '../../components/interactive/GarageView.vue';
+import { getLangFromUrl } from '../../i18n';
+
+export async function getStaticPaths() {
+  // FR pour l'instant (cohérent avec les pages véhicules en 4.x).
+  return [{ params: { lang: 'fr' } }];
+}
+
+const lang = getLangFromUrl(Astro.url);
+const startHref = `/${lang}/trouver-ma-voiture`;
+const labels = {
+  subtitle: 'Vos véhicules sauvegardés et leurs analyses détaillées',
+  emptyText:
+    "Vous n'avez pas encore ajouté de véhicule à votre garage. Démarrez une analyse pour découvrir des recommandations personnalisées.",
+  emptyCta: 'Commencer une analyse →',
+  view: "Voir l'analyse",
+  remove: 'Supprimer',
+  compare: 'Comparer ces véhicules',
+  perMonth: 'CHF/mois',
+};
+---
+
+<BaseLayout
+  lang={lang}
+  title="Mon garage CarPIQ"
+  description="Vos véhicules sauvegardés sur CarPIQ et leurs analyses de coût total de possession."
+  noindex={true}
+>
+  <div class="gpage">
+    <header class="gpage__bar">
+      <a href={`/${lang}/`} class="gpage__logo" aria-label="CarPIQ">CarPIQ</a>
+      <a href={startHref} class="gpage__nav">Trouver ma voiture</a>
+    </header>
+
+    <main class="gpage__main">
+      <GarageView client:load lang={lang} labels={labels} startHref={startHref} />
+    </main>
+
+    <footer class="gpage__footer">
+      <p>CarPIQ — analyse du coût total de possession, multi-pays Europe.</p>
+    </footer>
+  </div>
+</BaseLayout>
+
+<style>
+  .gpage { min-height: 100vh; display: flex; flex-direction: column; background: var(--color-bg, #fafaf9); color: var(--color-ink, #1c1917); }
+  .gpage__bar { display: flex; align-items: center; gap: 2rem; padding: 1.1rem 2rem; border-bottom: 1px solid var(--color-border, #e5e7eb); background: var(--color-card, #fff); }
+  .gpage__logo { font-family: var(--font-display, serif); font-size: var(--text-2xl, 1.5rem); font-weight: 700; color: var(--color-teal-500, #0f6e56); text-decoration: none; }
+  .gpage__nav { margin-left: auto; font-size: var(--text-sm, 0.9rem); font-weight: 600; color: var(--color-muted, #6b7280); text-decoration: none; }
+  .gpage__nav:hover { color: var(--color-teal-700, #0a4f3e); }
+  .gpage__main { flex: 1; }
+  .gpage__footer { border-top: 1px solid var(--color-border, #e5e7eb); background: var(--color-card, #fff); padding: 2rem; text-align: center; }
+  .gpage__footer p { color: var(--color-muted, #6b7280); font-size: var(--text-sm, 0.9rem); margin: 0; }
+</style>

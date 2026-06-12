@@ -40,7 +40,18 @@ import { SPORT_KEYWORDS } from './constants/driver-pools';
  *   5. Si modifier `break` :
  *      - small → AJOUTE small_break
  *      - compact/saloon → AJOUTE compact_break + saloon_break
- *   6. Si modifier `awd` → AJOUTE suv_compact + suv_family
+ *   6. Si modifier `awd` :
+ *      - V1 historique : AJOUTAIT systématiquement suv_compact + suv_family
+ *        (rationale V1 : véhicules AWD surreprésentés chez les SUV, donc on
+ *        élargissait pour garantir au moins un résultat).
+ *      - V2 raffinement (2026-05-29) : on N'élargit aux SUV QUE si la base est
+ *        absente (`bases = []`) OU si le modifier `suv` est aussi présent.
+ *        Quand l'utilisateur précise une carrosserie non-SUV (saloon, compact,
+ *        executive, coupe), on respecte son choix — le catalogue V2 a
+ *        suffisamment de berlines/breaks AWD (4MATIC, xDrive, Quattro, 4×4)
+ *        pour ne pas devoir pivoter. Le filtre AWD reste appliqué par
+ *        wantsAWD()+carHasAWD() en aval via `bodyMod`, indépendamment du
+ *        segment.
  *
  * @param body Tableau des sélections body+mods de l'utilisateur (vide accepté).
  */
@@ -83,6 +94,17 @@ export function getBodySegs(body: readonly BodySelection[]): Segment[] {
   }
 
   if (mods.includes('awd')) {
+    // Port V1 strict (l. 20765) : AWD élargit SYSTÉMATIQUEMENT aux SUV
+    // (`suv_compact` + `suv_family`), sans condition sur la base.
+    //
+    // **Revert C1 (Phase 3, 2026-06-01).** Le patch V2 du 2026-05-29
+    // conditionnait cet élargissement (« ne pas pivoter vers SUV si base
+    // non-SUV explicite ») pour éviter qu'un « Berline + AWD » ne sorte des
+    // SUV. L'audit comportemental a montré que V1 fait pourtant l'élargissement
+    // inconditionnel : il ne souffre pas du symptôme parce que son scoring
+    // multifactoriel (`carPrefScore + segRankBoost`) ramène les berlines en
+    // tête malgré l'élargissement du pool. Ce scoring étant désormais porté
+    // (B1), le vrai mécanisme V1 fonctionne et le patch C1 est annulé.
     segs = new Set<Segment>([...segs, 'suv_compact', 'suv_family']);
   }
 

@@ -1,30 +1,29 @@
 /**
  * Bootstrap du moteur de recommandation côté serveur (Phase 3, décision Q2).
  *
- * Charge les 3 fichiers de données UNE FOIS au cold-start de la fonction
- * serverless, les injecte dans les singletons module-level du moteur, et expose
- * un getRec prêt à l'emploi. Mémoïsé : sur une instance chaude, les fichiers ne
- * sont pas rechargés entre invocations (pas de fetch no-cache par requête).
+ * 2026-05-28 (v3) — refonte spec §11 réécrite :
+ * `runRecommendation` retourne désormais RecResultWithTrichotomy (RecResult +
+ * byAgeTricho). La trichotomie (Même catégorie / Meilleur budget / Plus de
+ * voiture) remplace l'ancien comparateur 5 colonnes par âge.
  *
- * SOURCE DU DB : `buildDbFromCatalog()` depuis vehicle_catalog.json RÉALIGNÉ.
- * Bascule effectuée le 2026-05-28 après réalignement (annexe C, chantiers 1-3) :
- *   - 14 segments divergents corrigés vers les valeurs canoniques (tous `small`)
- *   - baseline 47/47 validée sur le catalogue réaligné (= DB_V1 sur le commun)
- *   - 383 véhicules exposés (293 communs validés + 83 nouveaux, cohérence testée)
- * DB_V1 n'est PLUS source de production : c'est désormais une FIXTURE DE TEST
- * exclusive (validation non-régression des 57 cas baseline historiques).
+ * Cycle de vie : charge les 3 fichiers de données UNE FOIS au cold-start de la
+ * fonction serverless, injecte dans les singletons module-level du moteur, et
+ * expose `runRecommendation` prêt à l'emploi. Mémoïsé.
  *
- * Le catalogue est chargé une fois au cold-start (injection singletons), le DB
- * plat est construit une fois et mémoïsé.
- *
- * Health-check : si un des 3 fichiers n'est pas chargé, on throw au lieu de
- * laisser le fallback DEPR statique masquer un déploiement incomplet (le moteur
- * tolère l'absence de données mais produit alors des TCO faux sans erreur).
+ * Note cascade pricing (D-77) : `calcTco` reste apatride côté country (la
+ * sensibilité pays vit dans `fuelCost` + `purchAtAge`). La cascade complète
+ * 3 niveaux (price_grid_q.json → depr_curves.json → DEPR statique) n'est
+ * appelée que via `purchAtAge`.
  */
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { getRec } from '@/lib/recommendation';
+import {
+  getRecWithTrichotomy,
+  type RecResultWithTrichotomy,
+} from '@/lib/trichotomy';
+import type { LabelLang } from '@/lib/match-level';
 import { buildDbFromCatalog } from '@/lib/db-builder';
 import {
   _setCatalogData,
@@ -43,12 +42,8 @@ import type { ScoringStateRef } from '@/lib/scoring';
 import type { Country } from '@/lib/types';
 import type { RecResult } from '@/lib/recommendation';
 
-/**
- * Emplacement des fichiers de données. Adapter selon le déploiement Vercel :
- * placer vehicle_catalog.json / price_grid.json / depr_curves.json dans un
- * dossier bundlé avec la fonction (ex: src/data/ ou public/data/).
- */
-const DATA_DIR = process.env.CARPIQ_DATA_DIR ?? join(process.cwd(), 'src', 'data');
+const DATA_DIR =
+  process.env.CARPIQ_DATA_DIR ?? join(process.cwd(), 'src', 'data');
 
 let booted = false;
 let bootPromise: Promise<void> | null = null;
@@ -59,13 +54,9 @@ async function loadJson<T>(file: string): Promise<T> {
   return JSON.parse(raw) as T;
 }
 
-/**
- * Charge et injecte les 3 fichiers une fois. Idempotent : les appels suivants
- * sur une instance chaude ne rechargent rien.
- */
 async function boot(): Promise<void> {
   if (booted) return;
-  if (bootPromise) return bootPromise; // évite le double-boot en cas de requêtes concurrentes
+  if (bootPromise) return bootPromise;
 
   bootPromise = (async () => {
     const [catalog, priceGrid, deprCurves] = await Promise.all([
@@ -78,8 +69,6 @@ async function boot(): Promise<void> {
     _setPriceGridData(priceGrid);
     _setDeprCurvesData(deprCurves);
 
-    // Health-check : refuse de servir si une source manque (annexe C : ne pas
-    // masquer un déploiement incomplet derrière le fallback DEPR statique).
     if (!catalogReady() || !priceGridReady() || !deprCurvesReady()) {
       throw new Error(
         `[recommend] données incomplètes — catalog:${catalogReady()} ` +
@@ -87,7 +76,6 @@ async function boot(): Promise<void> {
       );
     }
 
-    // DB construit depuis le catalogue réaligné, une fois (annexe C : SSOT).
     DB = buildDbFromCatalog();
     if (DB.length === 0) {
       throw new Error('[recommend] DB vide après buildDbFromCatalog');
@@ -100,8 +88,8 @@ async function boot(): Promise<void> {
 }
 
 /**
- * Exécute une recommandation. Garantit le boot avant l'appel moteur.
- * DB = buildDbFromCatalog() (catalogue réaligné, annexe C — bascule 2026-05-28).
+ * Recommandation de base (conservée pour compatibilité hypothétique).
+ * En pratique, l'API route appelle `runRecommendationWithTrichotomy`.
  */
 export async function runRecommendation(
   stRef: ScoringStateRef,
@@ -109,4 +97,34 @@ export async function runRecommendation(
 ): Promise<RecResult> {
   await boot();
   return getRec(DB, stRef, country);
+}
+
+/** Type composé pour la réponse API. */
+export type RecResultFull = RecResult & RecResultWithTrichotomy;
+
+/**
+ * Recommandation enrichie : RecResult + trichotomie (spec §11.6 réécrite).
+ *
+ * Combine `getRec` (pour ptComp, best, refCar, iceTco) avec
+ * `getRecWithTrichotomy` qui calcule pour chaque âge {0, 2, 5, 7, 10} les
+ * 3 logiques de choix (Même catégorie / Meilleur budget / Plus de voiture).
+ *
+ * @param stRef    État utilisateur
+ * @param country  Pays
+ * @param lang     Langue pour les labels du matchLevel (défaut 'fr')
+ */
+export async function runRecommendationWithTrichotomy(
+  stRef: ScoringStateRef,
+  country: Country,
+  lang: LabelLang = 'fr',
+): Promise<RecResultFull> {
+  await boot();
+  const rec = getRec(DB, stRef, country);
+  const tricho = getRecWithTrichotomy(
+    DB,
+    stRef as ScoringStateRef & Parameters<typeof getRecWithTrichotomy>[1],
+    country,
+    lang,
+  );
+  return { ...rec, ...tricho };
 }

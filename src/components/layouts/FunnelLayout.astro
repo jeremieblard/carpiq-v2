@@ -1,0 +1,125 @@
+---
+/**
+ * FunnelLayout — layout du parcours (divulgation progressive).
+ *
+ * Réutilise BaseLayout (head, fonts, hreflang, canonical) SANS le dupliquer, mais
+ * allège le chrome : header minimal (logo seul, pas de NavBar complète) et pas de
+ * footer institutionnel, pour garder l'utilisateur concentré sur le parcours.
+ *
+ * Surcharge les variables CSS d'accent des composants interactifs (SliderBudget,
+ * CardChoice, ProgressBar, StepNav, HeroResult, ResultCard) vers la palette teal
+ * CarPIQ. Les composants exposent ces variables précisément pour ça — aucun
+ * besoin de les modifier.
+ *
+ * Rangé dans src/components/layouts/ (convention réelle du repo, pas src/layouts/).
+ */
+import BaseLayout from './BaseLayout.astro';
+import Header from '../molecules/Header.astro';
+import { type Lang } from '../../i18n';
+
+interface Props {
+  title: string;
+  description?: string;
+  lang: Lang;
+}
+const { title, description, lang } = Astro.props;
+---
+
+<BaseLayout lang={lang} title={title} description={description}>
+  <div class="funnel">
+    <!-- Header global identique à toutes les pages (CarPIQ à gauche + langue à droite) -->
+    <Header lang={lang} currentPath={Astro.url.pathname} />
+
+    <main class="funnel__main">
+      <slot />
+    </main>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  /* Tokens CarPIQ réels (global.css) → variables d'accent des composants îlots.
+     Remplace les valeurs approximatives initiales par les vrais tokens teal. */
+  .funnel {
+    /* SliderBudget */
+    --sb-accent: var(--color-teal-500);
+    --sb-accent-hover: var(--color-teal-700);
+    --sb-muted: var(--color-muted);
+    --sb-track: var(--color-border);
+    /* CardChoiceSingle */
+    --ccs-accent: var(--color-teal-500);
+    --ccs-accent-soft: var(--color-teal-50);
+    --ccs-border: var(--color-border);
+    --ccs-border-hover: var(--color-faint);
+    --ccs-muted: var(--color-muted);
+    /* CardChoiceVehicle */
+    --cc3-accent: var(--color-teal-500);
+    --cc3-accent-soft: var(--color-teal-50);
+    --cc3-border: var(--color-border);
+    --cc3-border-hover: var(--color-faint);
+    --cc3-muted: var(--color-muted);
+    /* ProgressBar */
+    --pb-accent: var(--color-teal-500);
+    --pb-accent-soft: var(--color-teal-50);
+    --pb-border: var(--color-border);
+    --pb-track: var(--color-border);
+    --pb-muted: var(--color-muted);
+    --pb-fg: var(--color-ink);
+    /* StepNav */
+    --sn-accent: var(--color-teal-500);
+    --sn-accent-hover: var(--color-teal-700);
+    --sn-border: var(--color-border);
+    --sn-border-hover: var(--color-faint);
+    --sn-fg: var(--color-ink);
+    /* InputDept */
+    --dept-accent: var(--color-teal-500);
+    --dept-border: var(--color-border);
+    --dept-muted: var(--color-muted);
+    /* HeroResult / ResultCard */
+    --hr-accent: var(--color-teal-500);
+    --hr-accent-soft: var(--color-teal-50);
+    --hr-fg: var(--color-ink);
+    --hr-muted: var(--color-muted);
+    --hr-save: var(--color-success);
+    --rc-accent: var(--color-teal-500);
+    --rc-accent-soft: var(--color-teal-50);
+    --rc-border: var(--color-border);
+    --rc-muted: var(--color-muted);
+    --rc-fg: var(--color-ink);
+  }
+</style>
+
+<style>
+  .funnel {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-bg, #fafaf9);
+  }
+  .funnel__bar {
+    display: flex;
+    align-items: center;
+    padding: 1.25rem 2rem;
+    border-bottom: 1px solid var(--color-border, #e5e7eb);
+    background: var(--color-card, #fff);
+  }
+  .funnel__logo {
+    font-family: var(--font-display, serif);
+    font-size: var(--text-2xl, 1.5rem);
+    font-weight: 700;
+    color: var(--color-teal-500, #0f6e56);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+  }
+  .funnel__main {
+    flex: 1;
+    width: 100%;
+    max-width: var(--container-main, 1200px);
+    margin: 0 auto;
+    padding: 0 1.5rem 5rem;
+  }
+  @media (min-width: 1024px) {
+    .funnel__main {
+      padding: 0 2.5rem 6rem;
+    }
+  }
+</style>

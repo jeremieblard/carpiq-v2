@@ -128,3 +128,13 @@ export const DD: Record<string, DeptData> = {
 
 /** Fallback département : utilisé si st.dept absent ou non listé dans DD. */
 export const DD_DEF: DeptData = { ri: 1, wp: 15, zfe: false } as const;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// A4 — Pénalité hiver BEV par défaut par pays (%). Avant : seuls les départements
+// FR avaient une `wp` ; les autres pays tombaient sur DD_DEF (15%). Désormais chaque
+// pays a une valeur climatique cohérente (CH/DE marqués, ES/PT faibles).
+// ⚠ Estimations climatiques, à affiner.
+// ─────────────────────────────────────────────────────────────────────────────
+export const COUNTRY_WP: Record<string, number> = {
+  fr: 15, be: 16, nl: 15, ch: 24, de: 20, es: 6, it: 10, pt: 5, lu: 18,
+};

@@ -197,3 +197,13 @@ export function getCountryFlag(country: Country): string {
 export function getCountryLang(country: Country): CountryData['lang'] {
   return COUNTRY_ENERGY[country]?.lang ?? 'fr';
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// A1 — Prix diesel (€/L) par pays. Corrige l'anomalie V1 (diesel = 0.88×essence).
+// En 2026 le diesel ≈ essence (parfois au-dessus) ; moins cher en ES/PT (tradition).
+// Base : bulletin UE mai 2026 + TCS (CH), cohérent avec l'ère des prix `fp`.
+// ⚠ Valeurs à affiner si tu disposes d'une source précise par pays.
+// ─────────────────────────────────────────────────────────────────────────────
+export const DIESEL_PRICE: Record<Country, number> = {
+  fr: 1.90, be: 1.92, nl: 2.30, ch: 2.00, de: 2.28, es: 1.62, it: 1.88, pt: 1.82, lu: 1.55,
+};

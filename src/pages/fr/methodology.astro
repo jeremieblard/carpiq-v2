@@ -10,7 +10,7 @@
  *   3. Section "Notre approche" — 3 principes en cards
  *   4. Section "Sources de données"
  *   5. Section "Algorithmes TCO" — accordions
- *   6. Section "Validation académique"
+ *   (section "Validation académique" retirée)
  *   7. Section CTAs
  *   8. Footer
  *
@@ -21,7 +21,6 @@ import BaseLayout from '../../components/layouts/BaseLayout.astro';
 import Header from '../../components/molecules/Header.astro';
 import Footer from '../../components/molecules/Footer.astro';
 import Accordion from '../../components/molecules/Accordion.vue';
-import Icon from '../../components/atoms/Icon.vue';
 import { getLangFromUrl, useT } from '../../i18n';
 
 export const prerender = true;
@@ -150,36 +149,6 @@ const t = useT(lang);
     </section>
 
     <!-- VALIDATION ACADÉMIQUE -->
-    <section class="py-16 sm:py-24" style="background: var(--color-bg, #fafaf9);">
-      <div class="max-w-3xl mx-auto px-4 sm:px-8 text-center">
-        <h2
-          class="text-3xl sm:text-4xl font-semibold mb-6 text-gray-900"
-          style="font-family: var(--font-display, serif);"
-        >
-          {t('methodology.academic.section_title')}
-        </h2>
-        <p class="text-base sm:text-lg text-gray-700 leading-relaxed mb-4">
-          {t('methodology.academic.paragraph_1')}
-        </p>
-        <p class="text-base sm:text-lg text-gray-700 leading-relaxed mb-8">
-          {t('methodology.academic.paragraph_2')}
-        </p>
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          class="inline-flex items-center gap-2 px-5 py-3 rounded-lg
-                 bg-gray-100 text-gray-500 cursor-not-allowed
-                 border border-gray-300"
-          title={t('methodology.academic.cta_unavailable')}
-        >
-          <Icon name="external" size={16} aria-hidden="true" />
-          <span>{t('methodology.academic.cta_label')}</span>
-          <span class="text-xs italic">({t('methodology.academic.cta_unavailable')})</span>
-        </button>
-      </div>
-    </section>
-
     <!-- CTAs FINAUX -->
     <section class="py-12 bg-white border-t border-gray-200">
       <div class="max-w-4xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row gap-4 justify-center items-center">
@@ -193,7 +162,7 @@ const t = useT(lang);
           {t('methodology.cta_section.see_sources')}
         </a>
         <a
-          href={`/${lang}/trouver-ma-voiture`}
+          href={`/${lang}/parcours`}
           class="inline-flex items-center justify-center gap-2
                  bg-teal-700 hover:bg-teal-800 text-white
                  font-medium rounded-lg px-5 py-3 min-h-[44px]

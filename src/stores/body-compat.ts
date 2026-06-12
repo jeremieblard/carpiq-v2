@@ -68,9 +68,12 @@ const BREAK_RESOLVED_BASES: ReadonlySet<BodyBase> = new Set([
  * suv_family 64, suv_large 4).
  */
 const SUV_NEAREST_BASE: Partial<Record<BodyBase, BodyBase>> = {
-  compact: 'small', // SUV compact (GLA, X1, Q3) ≈ suv_urban/compact
-  executive: 'saloon', // SUV haut de gamme (GLE, X5) ≈ suv_compact/family
-  coupe: 'saloon', // SUV coupé (GLC Coupé, X4) ≈ suv_compact/family
+  // compact+suv (X1, Q3, GLA = suv_compact/family) → saloon donne
+  // [suv_compact, suv_family], le bon registre. (Correction 2026-05-28 : mappait
+  // vers 'small' = [suv_urban, suv_compact], qui tirait vers le petit SUV citadin.)
+  compact: 'saloon',
+  executive: 'saloon', // SUV haut de gamme (GLE, X5) → [suv_compact, suv_family]
+  coupe: 'saloon', // SUV coupé (GLC Coupé, X4) → [suv_compact, suv_family]
 };
 
 /** Proximité quand `break` est demandé sur une base non résolue (jamais vers SUV). */
@@ -111,4 +114,57 @@ export function translateBodyForEngine(
   }
 
   return [targetBase, ...mods];
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SPEC ANNEXE A — dérivation des 8 types UX (Classe 3) vers BodySelection moteur.
+// Mapping validé avec le produit le 2026-05-28 :
+//   citadine→small, berline→saloon, break→saloon+break, suv_urbain→small+suv,
+//   suv_familial→saloon+suv, coupe→coupe, monospace→saloon+break (pas de MPV
+//   moteur → grand break/familial le plus proche), tous→[] (aucun filtre).
+// Multi-sélection (max 3) : on agrège les BodySelection, dédupliqués.
+// ─────────────────────────────────────────────────────────────────────────────
+import type { BodyTypeUX, AgeBandUX } from './choice-defs';
+import type { AgeRange } from '@/lib/types';
+
+const BODY_TYPE_TO_ENGINE: Record<BodyTypeUX, BodySelection[]> = {
+  citadine: ['small'],
+  compact: ['compact'],         // V1 align : « Compacte » → segment moteur `compact`
+  berline: ['saloon'],
+  break: ['saloon', 'break'],
+  suv_urbain: ['small', 'suv'],
+  suv_familial: ['saloon', 'suv'],
+  coupe: ['coupe'],
+  monospace: ['saloon', 'break'],
+};
+
+/**
+ * Convertit une sélection de types UX (1 à 3) en BodySelection[] pour le moteur.
+ * Dédupliqué. Sélection vide → [] (= pas de contrainte de carrosserie, équivalent
+ * au V1 où l'utilisateur ne coche rien).
+ */
+export function bodyTypesToEngine(selected: readonly BodyTypeUX[]): BodySelection[] {
+  if (selected.length === 0) return [];
+  const out = new Set<BodySelection>();
+  for (const t of selected) {
+    for (const b of BODY_TYPE_TO_ENGINE[t]) out.add(b);
+  }
+  return [...out];
+}
+
+/**
+ * Dérive les 4 tranches d'âge UX (spec) vers l'AgeRange fin du moteur.
+ * Lossy par conception (4 → 8) : on choisit la tranche moteur représentative.
+ *   <25 → u22 (jeune conducteur, surprime assurance max)
+ *   25-40 → 30   40-65 → 45   +65 → 60
+ */
+const AGE_BAND_TO_ENGINE: Record<AgeBandUX, AgeRange> = {
+  u25: 'u22',
+  '25_40': '30',
+  '40_65': '45',
+  o65: '60',
+};
+
+export function ageBandToEngine(band: AgeBandUX | null): AgeRange {
+  return band ? AGE_BAND_TO_ENGINE[band] : null;
 }

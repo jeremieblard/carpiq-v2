@@ -1,0 +1,439 @@
+{
+ "engines": {
+  "hyundai_kona_gen2019": {
+   "electric": 385
+  },
+  "audi_q4_e_tron_f4": {
+   "bev": 415
+  },
+  "audi_e_tron_4ke": {
+   "bev": 488
+  },
+  "bmw_ix_i20": {
+   "bev": 500
+  },
+  "bmw_ix1_u11": {
+   "bev": 395
+  },
+  "bmw_i4_g26": {
+   "bev": 480
+  },
+  "bmw_i5_g60": {
+   "bev": 458
+  },
+  "mini_mini_f66": {
+   "bev": 290
+  },
+  "tesla_model_s_refresh": {
+   "bev": 475
+  },
+  "tesla_model_x_refresh": {
+   "bev": 475
+  },
+  "audi_e_tron_gt_f8": {
+   "base": 532
+  },
+  "bmw_ix2_u10": {
+   "30": 400
+  },
+  "bmw_ix3_nca": {
+   "bev": 565
+  },
+  "volvo_ex30_mk1": {
+   "bev": 345
+  },
+  "peugeot_208_p21": {
+   "e_208": 315
+  },
+  "peugeot_2008_p24": {
+   "e_2008": 300
+  },
+  "ford_mustang_mach_e_mk1": {
+   "bev": 435
+  },
+  "ford_explorer_ev_mk1": {
+   "bev": 430
+  },
+  "cupra_born_mk1": {
+   "bev": 475,
+   "base": 475
+  },
+  "opel_corsa_f": {
+   "electric": 312
+  },
+  "opel_mokka_b": {
+   "electric": 282
+  },
+  "toyota_bz4x_mk1": {
+   "bev": 385
+  },
+  "nissan_leaf_ze1": {
+   "base": 395
+  },
+  "nissan_ariya_mk1": {
+   "bev": 395
+  },
+  "hyundai_kona_sx2": {
+   "electric": 385
+  },
+  "hyundai_ioniq_5_ne": {
+   "rwd": 450,
+   "base": 442
+  },
+  "hyundai_ioniq_6_ce": {
+   "base": 442
+  },
+  "kia_ev6_mk1": {
+   "base": 418
+  },
+  "genesis_gv60_mk1": {
+   "bev": 410
+  },
+  "fiat_500_332": {
+   "base": 230,
+   "bev": 230
+  },
+  "mini_cooper_f66": {
+   "electric": 290
+  },
+  "mini_countryman_u25": {
+   "electric": 392
+  },
+  "tesla_model_3_mk1": {
+   "rwd": 465,
+   "performance": 488,
+   "base": 475
+  },
+  "tesla_model_y_mk1": {
+   "rwd": 465,
+   "base": 475
+  },
+  "polestar_4_mk1": {
+   "bev": 485
+  },
+  "byd_atto_3_mk1": {
+   "bev": 340
+  },
+  "byd_dolphin_mk1": {
+   "bev": 268
+  },
+  "byd_seal_mk1": {
+   "bev": 435
+  },
+  "mg_4_mk1": {
+   "bev": 405
+  },
+  "mg_5_mk1": {
+   "bev": 405
+  },
+  "dacia_spring_mk1": {
+   "base": 162
+  },
+  "jeep_avenger_mk1": {
+   "bev": 310
+  },
+  "porsche_macan_pp": {
+   "electric": 470
+  },
+  "porsche_taycan_mk1": {
+   "bev": 505
+  },
+  "audi_q6_e_tron_pp": {
+   "e_tron": 485
+  },
+  "byd_atto_2_mk1": {
+   "3": 340,
+   "3_bev": 340
+  },
+  "fiat_grande_panda_mk1": {
+   "panda_bev": 260
+  },
+  "ford_mustang_s550": {
+   "mach_e_bev": 435
+  },
+  "opel_mokka_e_b": {
+   "base": 282
+  },
+  "opel_zafira_e_life": {
+   "life": 222
+  },
+  "renault_scenic_iv": {
+   "e_tech": 410
+  },
+  "volvo_ec40_mk1": {
+   "bev": 400
+  },
+  "volvo_ex40_mk1": {
+   "bev": 385
+  },
+  "polestar_2_mk1": {
+   "2": 455
+  },
+  "renault_5_e_tech_bce": {
+   "e_tech_bev": 335
+  },
+  "volvo_xc40_gen1": {
+   "recharge": 385,
+   "recharge_twin": 385
+  },
+  "vw_id3_e11": {
+   "base": 365
+  },
+  "vw_id4_e21": {
+   "base": 430
+  },
+  "vw_id5_e39": {
+   "gtx": 430
+  },
+  "vw_id7_ed2": {
+   "bev": 520
+  },
+  "ds_3_crossback": {
+   "bev": 300
+  },
+  "citroen_e_c3_mk1": {
+   "base": 255,
+   "bev": 255
+  },
+  "citroen_e_c4_mk1": {
+   "bev": 285
+  },
+  "hyundai_genesis_dh": {
+   "gv60": 410
+  },
+  "skoda_enyaq_mk1": {
+   "bev": 455
+  },
+  "audi_q8_4m": {
+   "e_tron": 491
+  },
+  "jaguar_i_pace_x590": {
+   "bev": 470
+  },
+  "kia_e_niro_de": {
+   "base": 455
+  },
+  "kia_e_niro_gen2019": {
+   "base": 455
+  },
+  "mazda_mx_30_mk1": {
+   "bev": 200
+  },
+  "mercedes_eqc_n293": {
+   "400": 430
+  },
+  "mg_zs_az11": {
+   "bev": 263
+  },
+  "mg_zs_v2": {
+   "ev": 440
+  },
+  "renault_zoe_ze40": {
+   "zoe": 395
+  }
+ },
+ "legacy": {
+  "hyundai_kona_gen2019": {
+   "kona_bev": 385
+  },
+  "kia_e_niro_gen2019": {
+   "niro_bev": 455
+  },
+  "audi_q4_e_tron_f4": {
+   "q4": 415,
+   "q4_awd": 415
+  },
+  "polestar_2_mk1": {
+   "polestar2_awd": 455
+  },
+  "audi_q8_4m": {
+   "audi_etron_bev": 491
+  },
+  "renault_5_e_tech_bce": {
+   "r5_bev": 335,
+   "r5_bev_old": 335
+  },
+  "audi_e_tron_gt_f8": {
+   "etron_gt": 532
+  },
+  "bmw_ix2_u10": {
+   "bmw_x2_bev": 400
+  },
+  "bmw_ix3_nca": {
+   "bmw_ix3_bev": 565
+  },
+  "mercedes_eqc_n293": {
+   "mercedes_eqc_bev": 430
+  },
+  "volvo_xc40_gen1": {
+   "xc40_bev": 385,
+   "xc40_bev_awd": 385
+  },
+  "vw_id3_e11": {
+   "id3": 365,
+   "id3_bev": 365
+  },
+  "vw_id4_e21": {
+   "id4": 430,
+   "id4_bev": 430
+  },
+  "vw_id5_e39": {
+   "vw_id5_bev": 430
+  },
+  "vw_id7_ed2": {
+   "vw_id7_bev": 520
+  },
+  "peugeot_208_p21": {
+   "e208": 315,
+   "208_bev_new": 315,
+   "e208_bev": 315
+  },
+  "peugeot_2008_p24": {
+   "e2008": 300,
+   "e2008_bev_new": 300,
+   "e2008_bev": 300
+  },
+  "renault_zoe_ze40": {
+   "zoe_2024": 395
+  },
+  "ds_3_crossback": {
+   "ds3_bev": 300
+  },
+  "ford_explorer_ev_mk1": {
+   "ford_explorer_bev": 430
+  },
+  "cupra_born_mk1": {
+   "born_bev": 475,
+   "born_occ": 475
+  },
+  "opel_corsa_f": {
+   "opel_corsa_bev": 312
+  },
+  "opel_mokka_b": {
+   "mokka_bev_new": 282
+  },
+  "toyota_bz4x_mk1": {
+   "toyota_bz4x_bev": 385
+  },
+  "mazda_mx_30_mk1": {
+   "mazda_mx30_bev": 200
+  },
+  "nissan_leaf_ze1": {
+   "leaf_occ2": 395
+  },
+  "nissan_ariya_mk1": {
+   "nissan_ariya_bev": 395
+  },
+  "hyundai_kona_sx2": {
+   "kona_e": 385
+  },
+  "hyundai_ioniq_5_ne": {
+   "ioniq5_rwd": 450,
+   "ioniq5_bev": 442
+  },
+  "hyundai_ioniq_6_ce": {
+   "ioniq6": 442,
+   "hyundai_ioniq6_bev": 442
+  },
+  "kia_ev6_mk1": {
+   "kia_ev6_bev": 418
+  },
+  "fiat_500_332": {
+   "fiat500e": 230,
+   "fiat_500e_bev": 230
+  },
+  "mini_cooper_f66": {
+   "mini_bev": 290
+  },
+  "mini_countryman_u25": {
+   "mini_countryman_bev": 392
+  },
+  "jaguar_i_pace_x590": {
+   "ipace": 470
+  },
+  "tesla_model_3_mk1": {
+   "tesla3": 465,
+   "tesla_model3_perf": 488,
+   "model3_bev": 475
+  },
+  "tesla_model_y_mk1": {
+   "tesla_y": 465,
+   "modely_awd": 475,
+   "modely_prev": 475
+  },
+  "byd_dolphin_mk1": {
+   "byd_dolphin_bev": 268
+  },
+  "byd_seal_mk1": {
+   "byd_seal_bev": 435
+  },
+  "mg_zs_v2": {
+   "mg_zs": 440,
+   "mg_zs_bev": 440
+  },
+  "mg_4_mk1": {
+   "mg_4_bev": 405
+  },
+  "mg_5_mk1": {
+   "mg5_bev": 405
+  },
+  "dacia_spring_mk1": {
+   "spring": 162,
+   "spring_bev": 162
+  },
+  "jeep_avenger_mk1": {
+   "avenger": 310
+  },
+  "porsche_macan_pp": {
+   "porsche_macan_bev": 470
+  },
+  "porsche_taycan_mk1": {
+   "taycan_bev": 505
+  },
+  "audi_q6_e_tron_pp": {
+   "q6_bev": 485
+  },
+  "byd_atto_2_mk1": {
+   "byd_atto": 340,
+   "byd_atto3_bev": 340
+  },
+  "citroen_e_c3_mk1": {
+   "ecC3": 255,
+   "c3_bev": 255
+  },
+  "citroen_e_c4_mk1": {
+   "ec4_bev": 285
+  },
+  "fiat_grande_panda_mk1": {
+   "fiat_600_bev": 260
+  },
+  "ford_mustang_s550": {
+   "mustang_bev": 435
+  },
+  "hyundai_genesis_dh": {
+   "genesis_gv60_bev": 410
+  },
+  "kia_e_niro_de": {
+   "niro_bev_new": 455
+  },
+  "opel_mokka_e_b": {
+   "mokka_bev": 282
+  },
+  "opel_zafira_e_life": {
+   "zafira": 222
+  },
+  "renault_scenic_iv": {
+   "scenic_e": 410
+  },
+  "renault_megane_iv": {
+   "megane_e": 380,
+   "megane_bev": 380
+  },
+  "peugeot_3008_p64": {
+   "3008_bev": 380
+  },
+  "peugeot_5008_p67": {
+   "5008_bev": 370
+  }
+ }
+}

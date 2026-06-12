@@ -1,0 +1,154 @@
+---
+/**
+ * VehiclePageLayout — layout des pages véhicules individuelles (Phase 4).
+ *
+ * Réutilise BaseLayout (head, fonts, hreflang, canonical, title/description)
+ * SANS le dupliquer — exactement comme FunnelLayout. Ajoute :
+ *   - le chrome du site (header logo + footer léger)
+ *   - le JSON-LD Schema.org `Product` (annexe A §12.1), injecté dans le <body>
+ *     (Google accepte le JSON-LD hors <head>, et le <head> de BaseLayout est figé).
+ *
+ * Rangé dans src/components/layouts/ (convention réelle du repo — cf. FunnelLayout,
+ * PAS src/layouts/ comme l'écrit l'annexe B §10.2, à corriger).
+ *
+ * Le contenu 2 colonnes desktop / empilé mobile (annexe A §12.2-12.3) est porté
+ * par la page elle-même ; ce layout ne fournit que le cadre.
+ */
+import BaseLayout from './BaseLayout.astro';
+import { type Lang } from '../../i18n';
+
+interface ProductSchema {
+  name: string;
+  brand: string;
+  category?: string;
+  description: string;
+  image?: string;
+  price?: number | null;
+  priceCurrency?: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  lang: Lang;
+  product: ProductSchema;
+}
+
+const { title, description, lang, product } = Astro.props;
+
+// Schema.org Product (annexe A §12.1) — offers seulement si un prix est connu.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: product.name,
+  brand: { '@type': 'Brand', name: product.brand },
+  ...(product.category ? { category: product.category } : {}),
+  description: product.description,
+  ...(product.image ? { image: product.image } : {}),
+  ...(product.price != null
+    ? {
+        offers: {
+          '@type': 'Offer',
+          priceCurrency: product.priceCurrency ?? 'EUR',
+          price: product.price,
+          availability: 'https://schema.org/InStock',
+        },
+      }
+    : {}),
+};
+---
+
+<BaseLayout lang={lang} title={title} description={description}>
+  <div class="vp">
+    <header class="vp__bar">
+      <a href={`/${lang}/`} class="vp__logo" aria-label="CarPIQ">CarPIQ</a>
+      <a href={`/${lang}/trouver-ma-voiture`} class="vp__nav-link">Trouver ma voiture</a>
+    </header>
+
+    <main class="vp__main">
+      <slot />
+    </main>
+
+    <footer class="vp__footer">
+      <p class="vp__footer-tag">CarPIQ — analyse du coût total de possession, multi-pays Europe.</p>
+      <nav class="vp__footer-nav">
+        <a href={`/${lang}/methodologie`}>Méthodologie</a>
+        <a href={`/${lang}/a-propos`}>À propos</a>
+        <a href={`/${lang}/mentions-legales`}>Mentions légales</a>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- Schema.org Product (annexe A §12.1) -->
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+</BaseLayout>
+
+<style is:global>
+  /* Tokens d'accent des composants îlots → palette teal CarPIQ (cf. FunnelLayout) */
+  .vp {
+    --vp-accent: var(--color-teal-500);
+    --vp-accent-hover: var(--color-teal-700);
+    --vp-accent-soft: var(--color-teal-50);
+    --vp-border: var(--color-border);
+    --vp-muted: var(--color-muted);
+    --vp-fg: var(--color-ink);
+  }
+</style>
+
+<style>
+  .vp {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-bg, #fafaf9);
+    color: var(--color-ink, #1c1917);
+  }
+  .vp__bar {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    padding: 1.1rem 2rem;
+    border-bottom: 1px solid var(--color-border, #e5e7eb);
+    background: var(--color-card, #fff);
+  }
+  .vp__logo {
+    font-family: var(--font-display, serif);
+    font-size: var(--text-2xl, 1.5rem);
+    font-weight: 700;
+    color: var(--color-teal-500, #0f6e56);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+  }
+  .vp__nav-link {
+    margin-left: auto;
+    font-size: var(--text-sm, 0.9rem);
+    font-weight: 600;
+    color: var(--color-muted, #6b7280);
+    text-decoration: none;
+  }
+  .vp__nav-link:hover { color: var(--color-teal-700, #0a4f3e); }
+  .vp__main {
+    flex: 1;
+    width: 100%;
+    max-width: var(--container-main, 1200px);
+    margin: 0 auto;
+    padding: 0 1.5rem 4rem;
+  }
+  .vp__footer {
+    border-top: 1px solid var(--color-border, #e5e7eb);
+    background: var(--color-card, #fff);
+    padding: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .vp__footer-tag { color: var(--color-muted, #6b7280); font-size: var(--text-sm, 0.9rem); margin: 0; }
+  .vp__footer-nav { display: flex; gap: 1.5rem; }
+  .vp__footer-nav a { color: var(--color-muted, #6b7280); font-size: var(--text-sm, 0.9rem); text-decoration: none; }
+  .vp__footer-nav a:hover { color: var(--color-teal-700, #0a4f3e); }
+  @media (min-width: 1024px) {
+    .vp__main { padding: 0 2.5rem 5rem; }
+  }
+</style>

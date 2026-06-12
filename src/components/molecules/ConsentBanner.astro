@@ -1,0 +1,85 @@
+---
+/**
+ * ConsentBanner.astro — Bannière de consentement RGPD V2 (cf. spec §6.2)
+ * Affichée tant qu'aucun choix n'a été fait. 100% client pour le stockage ;
+ * libellés via i18n (une source). Rendue globalement par BaseLayout.
+ */
+import { getLangFromUrl, useT } from '../../i18n';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useT(lang);
+const privacyHref = `/${lang}/confidentialite`;
+---
+
+<div
+  id="carpiq-consent"
+  role="dialog"
+  aria-live="polite"
+  aria-label={t('consent.message')}
+  class="fixed inset-x-0 bottom-0 z-50 hidden border-t border-gray-200 bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.08)]"
+>
+  <div class="mx-auto max-w-4xl px-4 py-4 sm:px-8 sm:py-5">
+    <p class="text-sm text-gray-700">
+      {t('consent.message')}
+      <a href={privacyHref} class="ml-1 underline text-teal-800 hover:text-teal-900">
+        {t('consent.privacy_link')}
+      </a>
+    </p>
+
+    <div class="mt-3 flex flex-col gap-2 text-sm text-gray-700">
+      <label class="flex items-center gap-2 opacity-70">
+        <input type="checkbox" checked disabled class="accent-teal-700" />
+        {t('consent.essential')}
+      </label>
+      <label class="flex items-center gap-2">
+        <input id="carpiq-consent-analytics" type="checkbox" class="accent-teal-700" />
+        {t('consent.analytics')}
+      </label>
+      <label class="flex items-center gap-2">
+        <input id="carpiq-consent-b2b" type="checkbox" class="accent-teal-700" />
+        {t('consent.b2b')}
+      </label>
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center justify-end gap-3">
+      <button id="carpiq-consent-reject" type="button"
+        class="text-sm text-gray-500 underline hover:text-gray-700">
+        {t('consent.reject')}
+      </button>
+      <button id="carpiq-consent-save" type="button"
+        class="rounded-md border border-teal-700 px-4 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50">
+        {t('consent.customize')}
+      </button>
+      <button id="carpiq-consent-accept" type="button"
+        class="rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
+        {t('consent.accept')}
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { hasDecided, setConsent, acceptAll, rejectAll } from '../../lib/tracking/consent';
+
+  const root = document.getElementById('carpiq-consent');
+  if (root && !hasDecided()) {
+    const analyticsCb = document.getElementById('carpiq-consent-analytics') as HTMLInputElement | null;
+    const b2bCb = document.getElementById('carpiq-consent-b2b') as HTMLInputElement | null;
+    const close = () => { root.style.display = 'none'; };
+
+    root.classList.remove('hidden');
+
+    document.getElementById('carpiq-consent-accept')?.addEventListener('click', () => {
+      acceptAll();
+      close();
+    });
+    document.getElementById('carpiq-consent-reject')?.addEventListener('click', () => {
+      rejectAll();
+      close();
+    });
+    document.getElementById('carpiq-consent-save')?.addEventListener('click', () => {
+      setConsent(!!analyticsCb?.checked, !!b2bCb?.checked);
+      close();
+    });
+  }
+</script>

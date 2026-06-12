@@ -42,6 +42,10 @@ export type Charging = 'no' | 'maybe' | 'socket';
 /** Préférence utilisateur (driver du scoring). */
 export type Pref = 'cost' | 'ratio' | 'premium' | 'sport' | 'eco' | 'family';
 
+/** Rapport psychologique au véhicule (lot refonte parcours subjectif §2.4).
+ *  Binaire forcé : outil fonctionnel (transport) vs objet d'expérience (plaisir). */
+export type VehicleRelationship = 'transport' | 'plaisir';
+
 /** Pays supportés (lecture COUNTRY_ENERGY V1). */
 export type Country = 'fr' | 'be' | 'nl' | 'ch' | 'de' | 'es' | 'it' | 'pt' | 'lu';
 
@@ -97,7 +101,7 @@ export type Segment =
   | 'suv_large';
 
 /** Bases de carrosserie sélectionnables par l'utilisateur. */
-export type BodyBase = 'mini' | 'small' | 'compact' | 'saloon' | 'executive' | 'coupe';
+export type BodyBase = 'mini' | 'small' | 'compact' | 'saloon' | 'executive' | 'coupe' | 'mono';
 
 /** Modifiers de carrosserie (combinables avec les bases). */
 export type BodyModifier = 'suv' | 'break' | 'awd';
@@ -111,18 +115,54 @@ export type BodySelection = BodyBase | BodyModifier | 'small_break';
 // Véhicule (depuis le catalogue V1 DB)
 // ============================================================
 
-/** Scores subjectifs du véhicule (issus du pipeline ML V1). */
+/** Scores subjectifs du véhicule — schéma v2 (scoring LLM culturel, 2026-06-04).
+ *  Source : Claude (base + cultural_evocations) ; eco_lifecycle/perception =
+ *  moyenne Claude+ChatGPT ; `_enrichment` = métadonnées structurelles ChatGPT. */
 export interface SubjectiveScores {
-  image_score: number;
+  // Plaisir de conduite (4 sous-dimensions)
+  engagement_score: number;
+  power_score: number;
+  precision_score: number;
+  character_score: number;
+  // Confort (3)
+  comfort_opulence_score: number;
+  comfort_tech_score: number;
+  comfort_refined_score: number;
+  // Image sociale (3)
+  prestige_score: number;
+  discretion_score: number;
+  attention_grabber_score: number;
+  // Esthétique (3 scores + tags contrôlés)
+  modernity_score: number;
+  sportiness_visual_score: number;
+  elegance_score: number;
   design_tags: string[];
-  driving_pleasure_score: number;
-  comfort_score: number;
-  brand_origin: string;
-  eco_score: number;
+  // Écologie (3)
+  eco_emission_score: number;
+  eco_lifecycle_score: number;
+  eco_perception_score: number;
+  // Marque
+  brand_heritage_score: number;
   brand_character_tags: string[];
+  brand_origin: string;
+  // Évocations culturelles libres (wow effect)
+  cultural_evocations: string[];
+  // Méta LLM
+  confidence?: number;
+  reasoning?: string;
   methodology: string;
   schema_version: number;
   last_updated: string;
+  /** Enrichissement structurel ChatGPT (traçabilité, non lu par l'engine). */
+  _enrichment?: {
+    canonical_brand?: string;
+    canonical_model?: string;
+    display_name?: string;
+    year_start?: number | null;
+    year_end?: number | null;
+    motorisations?: string;
+    audit_notes?: unknown[];
+  };
 }
 
 /** Véhicule du catalogue. Reflète la structure de DB[i] en V1. */
@@ -142,6 +182,10 @@ export interface Vehicle {
   // Données environnementales
   co2_wltp?: number;
   fuel_l_100?: number;
+
+  // Données électriques (EV/PHEV)
+  elec_wh_km?: number;     // consommation Wh/km
+  wltp_range_km?: number;  // autonomie WLTP (km)
 
   // Bullets descriptifs (multilingue : f=FR, e=EN)
   bf?: string;
@@ -174,6 +218,7 @@ export interface UserState {
   charging: Charging | null;
   body: BodySelection[];
   pref: Pref | null;
+  vehicle_relationship: VehicleRelationship | null;
   urban: Urban;
   age: AgeRange;
   dept: DeptCode;

@@ -1,0 +1,479 @@
+---
+/**
+ * src/pages/[lang]/voiture/[slug].astro — Page véhicule individuelle (Phase 4).
+ *
+ * Génération statique (SSG) : 1 page par entrée catalogue, via getAllVehicleSlugs().
+ * Source UNIQUE : src/data/vehicle_catalog.json (annexe C §236).
+ *
+ * Incrément 4.2 : structure + SEO + header + chiffres clés + specs techniques RÉELLES
+ *                 (engines du catalogue) + véhicules similaires + Schema.org.
+ * À venir : 4.3 = TCO mensuel + accordéons financiers (dépréciation, assurance,
+ *           fiscalité) via le moteur ; 4.4 = éditorial 800+ mots + images + i18n.
+ */
+// Mode SSR : forcer la prérendu statique pour que getStaticPaths() soit pris en compte.
+export const prerender = true;
+
+import VehiclePageLayout from '@/components/layouts/VehiclePageLayout.astro';
+import {
+  getAllVehicleSlugs,
+  getVehicleBySlug,
+  getAllVehicles,
+  type CatalogEngine,
+} from '@/lib/vehicles';
+import { getVehicleTco } from '@/lib/vehicleTco';
+import { buildVehicleEditorial } from '@/lib/vehicleEditorial';
+import { type Lang } from '@/i18n';
+
+export async function getStaticPaths() {
+  // ⚠ getStaticPaths s'exécute dans un contexte isolé : toute donnée qu'il
+  // utilise doit être déclarée ICI (ou importée), jamais via une const du
+  // frontmatter externe — sinon ReferenceError au build.
+  // Tant que l'éditorial/traduction par langue n'existe pas (4.4), on ne génère
+  // que le marché primaire FR. Passer à LANGUAGES (+ traductions) en 4.4.
+  const BUILD_LANGS: Lang[] = ['fr'];
+  const slugs = getAllVehicleSlugs();
+  return slugs.flatMap((slug) =>
+    BUILD_LANGS.map((lang) => ({ params: { lang, slug }, props: { slug, lang } })),
+  );
+}
+
+const { slug, lang } = Astro.props as { slug: string; lang: Lang };
+const vehicle = getVehicleBySlug(slug);
+if (!vehicle) return Astro.redirect('/404');
+
+// ── Libellés FR ──────────────────────────────────────────────────────────────
+const SEG_FR: Record<string, string> = {
+  mini: 'Citadine', small: 'Citadine', compact: 'Compacte',
+  saloon: 'Berline', saloon_break: 'Break', compact_break: 'Break compact',
+  executive: 'Berline executive', coupe_sport: 'Coupé sport',
+  suv_urban: 'SUV urbain', suv_compact: 'SUV compact', suv_family: 'SUV familial',
+  suv_large: 'Grand SUV', mono: 'Monospace', minivan: 'Ludospace',
+};
+const PT_FR: Record<string, string> = {
+  ice: 'Essence', die: 'Diesel', mhev: 'Micro-hybride', hev: 'Hybride',
+  phev: 'Hybride rechargeable', bev: 'Électrique',
+};
+import vbtCitadine from '../../../assets/illustrations/funnel/body-types/citadine.webp';
+import vbtCompact from '../../../assets/illustrations/funnel/body-types/compact.webp';
+import vbtBerline from '../../../assets/illustrations/funnel/body-types/berline.webp';
+import vbtBreak from '../../../assets/illustrations/funnel/body-types/break.webp';
+import vbtSuvUrbain from '../../../assets/illustrations/funnel/body-types/suv_urbain.webp';
+import vbtSuvFamilial from '../../../assets/illustrations/funnel/body-types/suv_familial.webp';
+import vbtCoupe from '../../../assets/illustrations/funnel/body-types/coupe.webp';
+import vbtMonospace from '../../../assets/illustrations/funnel/body-types/monospace.webp';
+// Carrosserie illustree (table directe segment -> 1 des 8 visuels, repli compact).
+const SEG_TO_BODY = {
+  mini: 'citadine', small: 'citadine', compact: 'compact',
+  saloon: 'berline', executive: 'berline', coupe_sport: 'coupe', mono: 'monospace',
+  compact_break: 'break', saloon_break: 'break', small_break: 'break',
+  suv_urban: 'suv_urbain', suv_compact: 'suv_familial', suv_family: 'suv_familial', suv_large: 'suv_familial',
+};
+const VBODY_IMG = {
+  citadine: vbtCitadine.src, compact: vbtCompact.src, berline: vbtBerline.src, break: vbtBreak.src,
+  suv_urbain: vbtSuvUrbain.src, suv_familial: vbtSuvFamilial.src, coupe: vbtCoupe.src, monospace: vbtMonospace.src,
+};
+const bodyImg = VBODY_IMG[SEG_TO_BODY[vehicle.segment] ?? 'compact'] ?? null;
+const segLabel = SEG_FR[vehicle.segment] ?? vehicle.segment;
+const ptLabels = vehicle.powertrains.map((p) => PT_FR[p] ?? p);
+
+// ── SEO (annexe A §12.1) ─────────────────────────────────────────────────────
+const name = vehicle.displayName;
+const title = `TCO ${name} : coût mensuel complet | CarPIQ`;
+const description = `Analyse détaillée du coût total de possession de la ${name} : prix, dépréciation, entretien, consommation, fiscalité. Multi-pays Europe.`;
+const priceEur = (vehicle.entry.price_base_eur as number | null) ?? null;
+
+// ── Véhicules similaires : même segment, hors lui-même ───────────────────────
+const similar = getAllVehicles()
+  .filter((v) => v.segment === vehicle.segment && v.id !== vehicle.id && v.isCurrent)
+  .slice(0, 5);
+
+// ── Caractéristiques techniques (engines du catalogue) ───────────────────────
+const engines: Array<[string, CatalogEngine]> = Object.entries(vehicle.entry.engines ?? {});
+const yearLabel =
+  vehicle.entry.gen_year_end && vehicle.entry.gen_year_end !== vehicle.year
+    ? `${vehicle.year}–${vehicle.entry.gen_year_end}`
+    : `depuis ${vehicle.year}`;
+const reliability = vehicle.entry.reliability_score as number | null | undefined;
+const fmtEur = (n: number) => new Intl.NumberFormat('fr-CH').format(Math.round(n));
+const fmtChf = (n: number) => new Intl.NumberFormat('fr-CH').format(Math.round(n));
+
+// ── TCO build-time (incr 4.3) — null si pas de données moteur (113/319) ──────
+const tco = getVehicleTco(vehicle.id, vehicle.isCurrent);
+
+// ── Éditorial unique (incr 4.4) ──────────────────────────────────────────────
+const editorial = buildVehicleEditorial({
+  displayName: name,
+  brandLabel: vehicle.brandLabel,
+  modelLabel: vehicle.modelLabel,
+  segmentLabel: segLabel,
+  year: vehicle.year,
+  yearEnd: (vehicle.entry.gen_year_end as number | null) ?? null,
+  isCurrent: vehicle.isCurrent,
+  powertrainLabels: ptLabels,
+  subjective: vehicle.subjective,
+  reliabilityScore: reliability ?? null,
+  tco: tco
+    ? { monthly: tco.monthly, price: tco.price, isNew: tco.isNew, age: tco.age, breakdown: tco.breakdown }
+    : null,
+  engines: engines.map(([, e]) => ({
+    co2_wltp: e.co2_wltp,
+    fuel_l_100: e.fuel_l_100,
+    elec_wh_km: e.elec_wh_km,
+  })),
+  similarNames: similar.map((v) => v.displayName),
+});
+---
+
+<VehiclePageLayout
+  lang={lang}
+  title={title}
+  description={description}
+  product={{
+    name,
+    brand: vehicle.brandLabel,
+    category: segLabel,
+    description,
+    price: tco ? tco.priceNew : priceEur,
+    priceCurrency: tco ? 'CHF' : 'EUR',
+  }}
+>
+  <a id="veh-back" class="veh__back" href={"/" + lang + "/parcours?vue=resultats"} hidden
+    style="display:inline-flex;align-items:center;gap:.4rem;margin:0 0 1rem;font-size:.875rem;font-weight:600;color:var(--color-teal-700,#0b5443);text-decoration:none;">&#8592; Retour aux résultats</a>
+  <script>
+    (() => {
+      const b = document.getElementById('veh-back');
+      if (!b) return;
+      try {
+        if (localStorage.getItem('carpiq_session')) {
+          b.hidden = false;
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <article class="veh">
+    <!-- Colonne gauche : visuel + chiffres clés + CTAs (sticky desktop) -->
+    <aside class="veh__aside">
+      <div class="veh__media" role="img" aria-label={`${name} — illustration ${segLabel}`} style="position:relative;">
+        {bodyImg && <img src={bodyImg} alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:contain;display:block;" />}
+        <span class="veh__media-brand" style="position:absolute;left:0.85rem;bottom:1.7rem;">{vehicle.brandLabel}</span>
+        <span class="veh__media-model" style="position:absolute;left:0.85rem;bottom:0.7rem;">{vehicle.modelLabel}</span>
+      </div>
+
+      <div class="veh__figures">
+        <div class="veh__fig veh__fig--primary">
+          <span class="veh__fig-label">TCO mensuel{tco && !tco.isNew ? ` · occasion ~${tco.age} ans` : ''}</span>
+          {tco
+            ? <span class="veh__fig-value">dès {fmtChf(tco.monthly)} <small>CHF/mois</small></span>
+            : <span class="veh__fig-value veh__fig-value--empty">coût bientôt disponible</span>}
+          <span class="veh__fig-note">Profil type, marché Suisse ·
+            <a href={`/${lang}/trouver-ma-voiture`}>affiner selon votre profil</a></span>
+        </div>
+        {tco ? (
+          <div class="veh__fig">
+            <span class="veh__fig-label">{tco.isNew ? 'Prix neuf' : `Prix occasion (~${tco.age} ans)`}</span>
+            <span class="veh__fig-value">dès {fmtChf(tco.price)} CHF</span>
+            {!tco.isNew && tco.priceNew > tco.price && (
+              <span class="veh__fig-note">soit −{fmtChf(tco.priceNew - tco.price)} CHF vs neuf</span>
+            )}
+          </div>
+        ) : priceEur != null ? (
+          <div class="veh__fig">
+            <span class="veh__fig-label">Prix de base</span>
+            <span class="veh__fig-value">dès {fmtEur(priceEur)} €</span>
+          </div>
+        ) : null}
+      </div>
+
+      <div class="veh__ctas">
+        <button id="add-to-garage" class="veh__cta veh__cta--ghost" type="button"
+          data-slug={slug} data-name={name} data-tco={tco ? String(tco.monthly) : ''} data-vehicle-id={vehicle.id}>Ajouter au garage</button>
+        {vehicle.isCurrent && similar.length > 0 ? (
+          <a class="veh__cta veh__cta--ghost"
+            href={`/${lang}/comparer/${[slug, similar[0].slug].sort().join('-vs-')}`}>Comparer</a>
+        ) : (
+          <button class="veh__cta veh__cta--ghost" type="button" disabled
+            title="Comparaison bientôt disponible">Comparer</button>
+        )}
+      </div>
+    </aside>
+
+    <!-- Colonne droite : titre + sections -->
+    <div class="veh__body">
+      <header class="veh__header">
+        <h1 class="veh__title">{name}</h1>
+        <p class="veh__subtitle">{segLabel} · {ptLabels.join(' / ')} · {yearLabel}</p>
+        <div class="veh__tags">
+          <span class="veh__tag">{segLabel}</span>
+          {ptLabels.map((p) => <span class="veh__tag">{p}</span>)}
+        </div>
+      </header>
+
+      <!-- 1. Décomposition du TCO mensuel (moteur — incr 4.3) -->
+      <details class="veh__acc" open>
+        <summary>Décomposition du TCO mensuel</summary>
+        {tco ? (
+          <Fragment>
+            <p data-tco-intro>Pour un profil type (≈15 000 km/an, marché Suisse), le coût mensuel de
+              <strong> {fmtChf(tco.monthly)} CHF</strong> se répartit ainsi :</p>
+            <table class="veh__specs">
+              <tbody>
+                <tr><td>Dépréciation</td><td data-tco-depr>{fmtChf(tco.breakdown.depr)} CHF</td></tr>
+                <tr><td>Énergie</td><td data-tco-energy>{fmtChf(tco.breakdown.energy)} CHF</td></tr>
+                <tr><td>Entretien + réparations</td><td data-tco-maintrep>{fmtChf(tco.breakdown.maint + tco.breakdown.rep)} CHF</td></tr>
+                <tr><td>Assurance</td><td data-tco-ins>{fmtChf(tco.breakdown.ins)} CHF</td></tr>
+                <tr><td>Taxes</td><td data-tco-tax>{fmtChf(tco.breakdown.tax)} CHF</td></tr>
+              </tbody>
+            </table>
+            <p class="veh__muted">Estimation indicative —
+              <a href={`/${lang}/trouver-ma-voiture`}>personnalisez selon votre usage réel</a>.</p>
+          </Fragment>
+        ) : (
+          <p class="veh__muted">Données de coût en cours d'intégration pour ce modèle.</p>
+        )}
+      </details>
+
+      <!-- 2. Caractéristiques techniques (catalogue — RÉEL) -->
+      <details class="veh__acc" open>
+        <summary>Caractéristiques techniques</summary>
+        {engines.length > 0 ? (
+          <table class="veh__specs">
+            <thead><tr><th>Motorisation</th><th>Type</th><th>Puissance</th><th>Conso.</th><th>CO₂</th><th>Batterie</th></tr></thead>
+            <tbody>
+              {engines.map(([, e]) => (
+                <tr>
+                  <td>{e.label ?? '—'}</td>
+                  <td>{PT_FR[e.powertrain ?? ''] ?? e.powertrain ?? '—'}</td>
+                  <td>{e.power_hp != null ? `${e.power_hp} ch` : '—'}</td>
+                  <td>{e.fuel_l_100 != null ? `${e.fuel_l_100} L/100km`
+                      : e.elec_wh_km != null ? `${(e.elec_wh_km / 10).toFixed(1)} kWh/100km` : '—'}</td>
+                  <td>{e.co2_wltp != null ? `${e.co2_wltp} g/km` : '—'}</td>
+                  <td>{e.battery_kwh != null ? `${e.battery_kwh} kWh` : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <p class="veh__muted">Données techniques non disponibles.</p>}
+      </details>
+
+      <!-- 3. Dépréciation et revente (moteur — 4.3) -->
+      <details class="veh__acc">
+        <summary>Dépréciation et revente</summary>
+        <p class="veh__muted">Courbe de valeur résiduelle à 3 / 5 / 10 ans — calculée par le moteur (à venir).</p>
+      </details>
+
+      <!-- 4. Consommation et énergie (catalogue — RÉEL) -->
+      <details class="veh__acc">
+        <summary>Consommation et énergie</summary>
+        <ul class="veh__list">
+          {engines.map(([, e]) => (
+            <li>
+              <strong>{e.label ?? PT_FR[e.powertrain ?? ''] ?? '—'}</strong> :
+              {e.fuel_l_100 != null ? ` ${e.fuel_l_100} L/100km` : ''}
+              {e.elec_wh_km != null ? ` ${(e.elec_wh_km / 10).toFixed(1)} kWh/100km` : ''}
+              {e.co2_wltp != null ? ` · ${e.co2_wltp} g CO₂/km` : ''}
+            </li>
+          ))}
+        </ul>
+      </details>
+
+      <!-- 5. Entretien et fiabilité -->
+      <details class="veh__acc">
+        <summary>Entretien et fiabilité</summary>
+        {reliability != null
+          ? <p>Indice de fiabilité estimé : <strong>{reliability}/10</strong>. Coûts d'entretien détaillés calculés par le moteur (4.3).</p>
+          : <p class="veh__muted">Coûts d'entretien détaillés calculés par le moteur (à venir).</p>}
+      </details>
+
+      <!-- 6. Assurance estimée (moteur — 4.3) -->
+      <details class="veh__acc">
+        <summary>Assurance estimée</summary>
+        <p class="veh__muted">Estimation par pays et profil — calculée par le moteur (à venir).</p>
+      </details>
+
+      <!-- 7. Fiscalité par pays (moteur — 4.3) -->
+      <details class="veh__acc">
+        <summary>Fiscalité par pays</summary>
+        <p class="veh__muted">Taxes et bonus/malus par pays — calculés par le moteur (à venir).</p>
+      </details>
+
+      <!-- 8. Comparaisons / véhicules similaires (catalogue — RÉEL) -->
+      <details class="veh__acc" open>
+        <summary>Véhicules similaires</summary>
+        {similar.length > 0 ? (
+          <div class="veh__similar">
+            {similar.map((v) => (
+              <a class="veh__sim-card" href={`/${lang}/voiture/${v.slug}`}>
+                <span class="veh__sim-name">{v.displayName}</span>
+                <span class="veh__sim-meta">{SEG_FR[v.segment] ?? v.segment}</span>
+              </a>
+            ))}
+          </div>
+        ) : <p class="veh__muted">Aucun véhicule similaire référencé.</p>}
+      </details>
+
+      <!-- 9. Méthodologie -->
+      <details class="veh__acc">
+        <summary>Méthodologie appliquée</summary>
+        <p>CarPIQ calcule le coût total de possession sur la durée de détention, tous postes
+          inclus. <a href={`/${lang}/methodologie`}>Voir la méthodologie complète →</a></p>
+      </details>
+
+      <!-- 10. Sources -->
+      <details class="veh__acc">
+        <summary>Sources des données</summary>
+        <ul class="veh__list">
+          <li>Caractéristiques et homologation : données constructeur (cycle WLTP).</li>
+          <li>Prix marché : grille de prix CarPIQ (marché de l'occasion européen).</li>
+          <li>Coûts d'usage : modèle TCO CarPIQ — <a href={`/${lang}/methodologie`}>méthodologie</a>.</li>
+        </ul>
+      </details>
+
+      <!-- Éditorial unique généré (incr 4.4) -->
+      <section class="veh__editorial">
+        {editorial.map((sec) => (
+          <Fragment>
+            <h2>{sec.heading}</h2>
+            {sec.paragraphs.map((p) => <p>{p}</p>)}
+          </Fragment>
+        ))}
+      </section>
+    </div>
+  </article>
+</VehiclePageLayout>
+
+<style>
+  .veh { display: grid; grid-template-columns: 1fr; gap: 2rem; padding-top: 2rem; }
+  .veh__media {
+    aspect-ratio: 16 / 10; border-radius: 1rem; background: var(--color-teal-50, #e6f4f0);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem;
+    border: 1px solid var(--color-border, #e5e7eb);
+  }
+  .veh__media-brand { color: var(--color-muted, #6b7280); font-size: var(--text-sm, 0.9rem); }
+  .veh__media-model { font-family: var(--font-display, serif); font-size: var(--text-2xl, 1.6rem); font-weight: 700; color: var(--color-teal-700, #0a4f3e); }
+  .veh__figures { margin-top: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
+  .veh__fig { background: var(--color-card, #fff); border: 1px solid var(--color-border, #e5e7eb); border-radius: 0.75rem; padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.15rem; }
+  .veh__fig-label { font-size: var(--text-sm, 0.85rem); color: var(--color-muted, #6b7280); }
+  .veh__fig-value { font-size: var(--text-xl, 1.3rem); font-weight: 700; }
+  .veh__fig--primary .veh__fig-value { font-size: 2rem; color: var(--color-teal-700, #0a4f3e); }
+  .veh__fig-value--empty { font-size: 1rem !important; color: var(--color-muted, #6b7280) !important; font-weight: 500; }
+  .veh__fig--primary { border-color: var(--color-teal-500, #0f6e56); }
+  .veh__fig-value small { font-size: var(--text-sm, 0.8rem); font-weight: 500; color: var(--color-muted, #6b7280); }
+  .veh__fig-note { font-size: var(--text-sm, 0.8rem); color: var(--color-muted, #6b7280); }
+  .veh__ctas { margin-top: 1rem; display: flex; gap: 0.75rem; }
+  .veh__cta { flex: 1; padding: 0.7rem 1rem; border-radius: 0.6rem; font-weight: 600; font-size: var(--text-sm, 0.9rem); cursor: pointer; border: 1px solid var(--color-border, #e5e7eb); background: #fff; }
+  .veh__cta[disabled] { opacity: 0.5; cursor: not-allowed; }
+  .veh__title { font-family: var(--font-display, serif); font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 700; margin: 0 0 0.3rem; }
+  .veh__subtitle { color: var(--color-muted, #6b7280); margin: 0 0 0.75rem; }
+  .veh__tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.5rem; }
+  .veh__tag { font-size: var(--text-sm, 0.8rem); padding: 0.2rem 0.65rem; border-radius: 999px; background: var(--color-teal-50, #e6f4f0); color: var(--color-teal-700, #0a4f3e); font-weight: 600; }
+  .veh__acc { border-bottom: 1px solid var(--color-border, #e5e7eb); }
+  .veh__acc summary { cursor: pointer; padding: 1rem 0; font-weight: 600; font-size: var(--text-lg, 1.05rem); list-style: none; }
+  .veh__acc summary::-webkit-details-marker { display: none; }
+  .veh__acc summary::before { content: '+'; display: inline-block; width: 1.2em; color: var(--color-teal-500, #0f6e56); font-weight: 700; }
+  .veh__acc[open] summary::before { content: '–'; }
+  .veh__acc > *:not(summary) { padding-bottom: 1.1rem; }
+  .veh__muted { color: var(--color-muted, #6b7280); }
+  .veh__specs { width: 100%; border-collapse: collapse; font-size: var(--text-sm, 0.9rem); }
+  .veh__specs th, .veh__specs td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--color-border, #eee); }
+  .veh__specs th { color: var(--color-muted, #6b7280); font-weight: 600; }
+  .veh__list { margin: 0; padding-left: 1.1rem; }
+  .veh__list li { margin: 0.3rem 0; }
+  .veh__similar { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.75rem; }
+  .veh__sim-card { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.8rem; border: 1px solid var(--color-border, #e5e7eb); border-radius: 0.6rem; text-decoration: none; color: inherit; background: var(--color-card, #fff); }
+  .veh__sim-card:hover { border-color: var(--color-teal-500, #0f6e56); }
+  .veh__sim-name { font-weight: 600; }
+  .veh__sim-meta { font-size: var(--text-sm, 0.8rem); color: var(--color-muted, #6b7280); }
+  .veh__editorial { margin-top: 2rem; }
+  .veh__editorial h2 { font-family: var(--font-display, serif); font-size: var(--text-2xl, 1.5rem); }
+  .veh__editorial a, .veh__fig-note a, .veh__acc a { color: var(--color-teal-700, #0a4f3e); }
+
+  @media (min-width: 1024px) {
+    .veh { grid-template-columns: 40% 60%; align-items: start; }
+    .veh__aside { position: sticky; top: 2rem; }
+  }
+</style>
+
+<script>
+  // Ajout au garage (Phase 5) — store localStorage, léger, sans recalcul moteur.
+  import { addToGarage, isInGarage, hydrateGarage } from '@/stores/garage';
+  import { trackBehavioralEvent_v2 } from '@/lib/tracking/track_v2';
+
+  const btn = document.getElementById('add-to-garage') as HTMLButtonElement | null;
+  const vehicleId = btn?.dataset.vehicleId ?? null;
+
+  // vehicle_detail_opened : au chargement de la page véhicule (couvre tous les
+  // accès). source déduite du referrer : résultats / garage / lien externe / direct.
+  (() => {
+    let source = 'direct';
+    const r = document.referrer;
+    if (r) {
+      try {
+        const u = new URL(r);
+        if (u.origin !== location.origin) source = 'external_link';
+        else if (/\/(parcours|trouver|resultats?)/.test(u.pathname)) source = 'results_page';
+        else if (/\/garage/.test(u.pathname)) source = 'garage';
+      } catch (e) { /* referrer non parseable */ }
+    }
+    trackBehavioralEvent_v2('vehicle_detail_opened', {
+      vehicle_id: vehicleId,
+      source,
+      ranking_in_recommendations: null,
+    });
+  })();
+
+  if (btn && btn.dataset.slug) {
+    hydrateGarage();
+    const slug = btn.dataset.slug;
+    const reflect = () => {
+      if (isInGarage(slug)) {
+        btn.textContent = 'Dans le garage ✓';
+        btn.disabled = true;
+      }
+    };
+    reflect();
+    btn.addEventListener('click', () => {
+      addToGarage({
+        slug,
+        displayName: btn.dataset.name || slug,
+        monthlyTco: btn.dataset.tco ? Number(btn.dataset.tco) : null,
+        addedAt: Date.now(),
+      });
+      trackBehavioralEvent_v2('vehicle_garage_added', { vehicle_id: vehicleId });
+      reflect();
+    });
+  }
+</script>
+<script>
+  // #4 — TCO coherent : si on arrive depuis les resultats (cle posee par l'ilot),
+  // on remplace le TCO generique par celui calcule avec le profil utilisateur.
+  (() => {
+    try {
+      const raw = localStorage.getItem('carpiq_vehicle_tco');
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      const slugEl = document.querySelector('[data-slug]');
+      const pageSlug = slugEl ? slugEl.getAttribute('data-slug') : null;
+      if (!d || d.slug !== pageSlug || d.country !== 'ch') return;
+      if (!d.ts || Date.now() - d.ts > 1800000) return; // 30 min
+      const fmt = (n) => new Intl.NumberFormat('fr-CH').format(Math.round(n));
+      const m = typeof d.monthly === 'number' ? d.monthly : null;
+      if (m !== null) {
+        const val = document.querySelector('.veh__fig--primary .veh__fig-value:not(.veh__fig-value--empty)');
+        if (val) val.innerHTML = 'd\u00e8s ' + fmt(m) + ' <small>CHF/mois</small>';
+        if (slugEl) slugEl.setAttribute('data-tco', String(Math.round(m)));
+      }
+      const note = document.querySelector('.veh__fig--primary .veh__fig-note');
+      if (note) note.textContent = 'Selon vos crit\u00e8res, march\u00e9 Suisse';
+      const b = d.breakdown || {};
+      const set = (sel, v) => { const el = document.querySelector(sel); if (el && typeof v === 'number') el.textContent = fmt(v) + ' CHF'; };
+      set('[data-tco-depr]', b.depr);
+      set('[data-tco-energy]', b.energy);
+      set('[data-tco-maintrep]', (typeof b.maint === 'number' ? b.maint : 0) + (typeof b.rep === 'number' ? b.rep : 0));
+      set('[data-tco-ins]', b.ins);
+      set('[data-tco-tax]', b.tax);
+      const intro = document.querySelector('[data-tco-intro]');
+      if (intro && m !== null) intro.innerHTML = 'Selon <strong>vos crit\u00e8res</strong> (march\u00e9 Suisse), le co\u00fbt mensuel de <strong>' + fmt(m) + ' CHF</strong> se r\u00e9partit ainsi\u00a0:';
+      localStorage.removeItem('carpiq_vehicle_tco');
+    } catch (e) { /* noop */ }
+  })();
+</script>

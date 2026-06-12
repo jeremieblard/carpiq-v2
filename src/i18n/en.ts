@@ -8,9 +8,446 @@ const en: Dictionary = {
   common: {
     site_name: 'CarPIQ',
     tagline: 'Independent European car comparison platform',
+    tagline_short: 'European car comparison',
     skip_to_content: 'Skip to main content',
   },
+  consent: {
+    message: 'CarPIQ uses cookies and collects data to improve your experience.',
+    essential: 'Essential cookies (always on)',
+    analytics: 'Product analytics & improvement',
+    b2b: 'Aggregated data for B2B partners',
+    reject: 'Reject all',
+    customize: 'Save my choices',
+    accept: 'Accept all',
+    privacy_link: 'Privacy policy',
+  },
+  parcours: {
+    // 4 class labels (progress bar)
+    class: {
+      budget: 'Priority',
+      usage: 'Usage',
+      vehicle: 'Vehicle',
+      context: 'Context',
+    },
 
+    // Banner title per class (spec annexe A: H1 per class)
+    banner: {
+      budget: 'Your priority',
+      usage: 'Your usage',
+      vehicle: 'Your vehicle',
+      context: 'Your context',
+    },
+
+    progress: {
+      step: 'Step',
+    },
+
+    // ── Class 1 — Budget & priority ───────────────────────────────────────────
+    budget: {
+      heading: 'Your budget',
+      hint: 'The vehicle\u2019s purchase price, new or recent. We then compute the real 5-year monthly budget.',
+    },
+    pref: {
+      heading: 'What matters most to you?',
+      cost: { title: 'Lowest cost', hint: 'The most economical over time, all expenses included.' },
+      ratio: { title: 'Value for money', hint: 'The best balance of price, reliability and features.' },
+      premium: { title: 'Premium feel', hint: 'High-end finish, brand and comfort.' },
+      sport: { title: 'Driving pleasure', hint: 'Character, agility and sensations.' },
+      eco: { title: 'Low impact', hint: 'Low emissions and energy efficiency.' },
+      family: { title: 'Family practicality', hint: 'Space, versatility and everyday safety.' },
+      idk: { title: 'I don\u2019t know', hint: 'Let a few simple questions guide you.' },
+    },
+    nv: {
+      usage: {
+        heading: 'How often do you drive?',
+        occasional: { title: 'Occasionally', hint: 'Weekends, errands' },
+        regular: { title: 'Regularly', hint: 'Commute, school runs' },
+        intensive: { title: 'Intensively', hint: 'High mileage, long trips' },
+      },
+      archetype: {
+        heading: 'Which car style speaks to you?',
+        hint: 'Pick 1 or 2 styles that suit you.',
+        limit: 'You have reached the limit of 2 styles.',
+        sportif: { title: 'Sporty', hint: 'Bold lines, driving pleasure' },
+        elegant: { title: 'Elegant', hint: 'Refined saloon, sophistication' },
+        moderne: { title: 'Modern', hint: 'Futuristic, electric, high-tech' },
+        robuste: { title: 'Rugged', hint: 'Imposing SUV, adventure spirit' },
+        epure: { title: 'Minimalist', hint: 'Clean, functional design' },
+        pratique: { title: 'Practical', hint: 'Space, modularity, safety' },
+      },
+      family: {
+        heading: 'How many people usually travel with you?',
+        solo: { title: 'Solo or couple', hint: '2 people on average' },
+        family: { title: 'With my family', hint: 'Children to carry (2-4 people)' },
+        large: { title: 'Large family', hint: '5 people or more' },
+      },
+      constraint: {
+        heading: 'Any particular constraints?',
+        hint: 'Optional \u2014 tick what applies.',
+        charging_socket: 'Garage with a power socket',
+        bulky_cargo: 'Large family 4+',
+        ecology: 'Ecology matters to me',
+        long_autonomy: 'Range for long trips',
+      },
+      axis: {
+        eco: { min: 'Minimal footprint', balanced: 'Good eco balance', accessible: 'Most affordable' },
+        family: { roomiest: 'Roomiest', balanced: 'Family balanced', compact: 'Functional compact' },
+        sport: { sportiest: 'Sportiest', balanced: 'Dynamic balance', comfort: 'Comfort first' },
+        mileage: { cheapest: 'Lowest cost per km', balanced: 'Range/cost balance', comfort: 'Long-trip comfort' },
+        pt: {
+          electric: 'Fully electric', hybrid: 'Flexible hybrid', thermal: 'Proven combustion',
+          hybrid_eco: 'Economical hybrid', thermal_recent: 'Recent combustion', thermal_proven: 'Proven combustion',
+        },
+        budget: {
+          small: 'Economical', mid: 'Balanced', large: 'Comfortable',
+          eco_small: 'Small eco budget', eco_mid: 'Mid eco budget', eco_large: 'Large eco budget',
+          family_small: 'Small family budget', family_mid: 'Mid family', family_large: 'Large family',
+          sport_small: 'Small sporty budget', sport_mid: 'Mid sporty', sport_large: 'Large sporty',
+          mileage_small: 'Small value budget', mileage_mid: 'Mid cost/comfort', mileage_large: 'Large all-comfort',
+        },
+      },
+      results: {
+        heading: 'Here are 3 options that match your profile',
+        subtitle_tpl: 'Based on your answers, here are 3 equal-level options.',
+        recommended: 'Our recommendation',
+        per_month: '/month',
+        all_inclusive: 'all-inclusive',
+        choose: 'Add to garage',
+        empty: 'No option at this budget.',
+        at_purchase: 'purchase price',
+        cost_title: 'Understand your cost',
+        view_listings: 'View listings',
+        view_detailed_label: 'See the detailed analysis',
+        view_detailed_sub: 'Explore the full spectrum \u2014 every age and powertrain.',
+        modify: 'Edit my criteria',
+      },
+      cost: {
+        perte_valeur: 'Depreciation',
+        energie: 'Energy',
+        entretien_rep: 'Maintenance & repairs',
+        assurance_taxes: 'Insurance & taxes',
+      },
+      reasoning: {
+        answers_title: 'Your answers',
+        rationale_title: 'Our reasoning',
+        rationale: 'We combined your usage, profile and budget to suggest three balanced options.',
+        cat_usage: 'Usage',
+        cat_family: 'Family',
+        cat_constraint: 'Constraint',
+      },
+    },
+
+    // ── Class 2 — Daily usage ─────────────────────────────────────────────────
+    km: {
+      heading: 'How many kilometres per year?',
+      u10: { title: 'Under 10,000 km', hint: 'Occasional use or short trips.' },
+      m20: { title: '10,000 to 20,000 km', hint: 'Regular use, commuting.' },
+      m35: { title: '20,000 to 35,000 km', hint: 'High mileage, frequent long trips.' },
+      o35: { title: 'Over 35,000 km', hint: 'Very intensive use.' },
+    },
+    trips: {
+      heading: 'What kind of trips, most often?',
+      short: { title: 'Short', hint: 'City and surroundings, under 30 km.' },
+      mixed: { title: 'Mixed', hint: 'A blend of city and road.' },
+      long: { title: 'Long', hint: 'Often motorway, over 80 km.' },
+      vlong: { title: 'Very long', hint: 'Regular long-distance journeys.' },
+    },
+    charging: {
+      heading: 'Could you charge at home?',
+      no: { title: 'No', hint: 'No accessible charging point.' },
+      maybe: { title: 'Maybe', hint: 'Possible but not set up yet.' },
+      socket: { title: 'Yes', hint: 'Socket or charger available at home.' },
+    },
+
+    // ── Class 3 — Vehicle type ────────────────────────────────────────────────
+    vehicle: {
+      heading: 'What type of vehicle are you looking for?',
+      subtitle: 'Pick up to 2 body types.',
+      modifiers: 'Options',
+      modifiers_hint: 'Optional \u2014 refines the search.',
+      limit: 'You have reached the limit of 2 body types.',
+      relationship: {
+        heading: 'For you, a car is mainly\u2026',
+        transport: 'Transport',
+        plaisir: 'Pleasure',
+      },
+    },
+    body: {
+      mini: 'City car (mini)',
+      mini_hint: 'Very compact, ideal in town.',
+      small: 'Supermini',
+      small_hint: 'Versatile and easy to handle.',
+      compact: 'Compact',
+      compact_hint: 'Everyday hatchback, good all-rounder.',
+      saloon: 'Saloon',
+      saloon_hint: 'Roomy, comfortable on the road.',
+      executive: 'Executive',
+      executive_hint: 'High-end, long distances.',
+      coupe: 'Coupé / sports',
+      coupe_hint: 'Low profile, dynamic intent.',
+    },
+    bodytype: {
+      citadine:     { title: 'City car',          hint: 'Compact, nimble, ideal in town.' },
+      compact:      { title: 'Compact',           hint: 'Versatile, balances city and road use.' },
+      berline:      { title: 'Saloon',            hint: 'Closed boot, comfort on the road.' },
+      break:        { title: 'Estate',            hint: 'Long boot, maximum loading volume.' },
+      suv_urbain:   { title: 'Urban SUV',         hint: 'Raised seating, compact size.' },
+      suv_familial: { title: 'Family SUV',        hint: 'Raised seating, family-friendly space.' },
+      coupe:        { title: 'Coupé / sports',    hint: 'Low profile, dynamic intent.' },
+      monospace:    { title: 'MPV',               hint: 'Maximum modularity, 5-7 seats.' },
+    },
+    mod: {
+      suv: 'SUV version',
+      suv_hint: 'Raised driving position.',
+      break: 'Estate version',
+      break_hint: 'Extended boot, more loading space.',
+      awd: 'All-wheel drive',
+      awd_hint: 'Four driven wheels, useful in tough conditions.',
+    },
+
+    // ── Class 4 — Personal context ────────────────────────────────────────────
+    urban: {
+      heading: 'Where do you mainly drive?',
+      city: { title: 'In the city', hint: 'Urban area, short frequent trips.' },
+      rural: { title: 'In the countryside', hint: 'Rural area, more road driving.' },
+    },
+    age: {
+      heading: 'Your age range',
+      u22: { title: '18-21' },
+      u26: { title: '22-25' },
+      u30: { title: '26-29' },
+      '30': { title: '30-39' },
+      '40': { title: '40-44' },
+      '45': { title: '45-59' },
+      '60': { title: '60-69' },
+      '70': { title: '70 and over' },
+    },
+    dept: {
+      heading: 'Your department (optional)',
+      hint: 'Refines the calculation (insurance, winter conditions for electric).',
+      invalid: 'Department code not recognised \u2014 a national average will be used.',
+    },
+    country: {
+      heading: 'Your country',
+      hint: 'Determines taxation, incentives and reference market.',
+      ch: 'Switzerland',
+      fr: 'France',
+      de: 'Germany',
+      be: 'Belgium',
+      nl: 'Netherlands',
+      it: 'Italy',
+      es: 'Spain',
+    },
+    region: {
+      heading: 'Your region',
+      hint: 'Refines insurance and local conditions.',
+      placeholder: 'Select\u2026',
+      fr_invalid: 'Department code not recognised.',
+    },
+    geo: {
+      label: 'Detect my country automatically',
+      detecting: 'Detecting\u2026',
+      detected: 'You are in: {country}',
+      confirm: 'Are you in {country}?',
+      yes: 'Yes',
+      no: 'No',
+      unavailable: 'Detection unavailable \u2014 please pick your country manually.',
+    },
+
+    // ── « Why these questions? » (mini accordions under each class) ───────────
+    why: {
+      label: 'Why these questions?',
+      budget: 'Your budget shapes the vehicle selection. The priority (cost, fun, family\u2026) breaks ties between equivalent models and changes which brand is picked.',
+      usage: 'Mileage, trip patterns and home charging determine the most economical powertrain. An EV without a home plug can cost more than petrol if you drive a lot.',
+      vehicle: 'Body type filters models compatible with your use. The modifiers (SUV, estate, AWD) further refine the search.',
+      context: 'Country and region drive taxation, energy prices and insurance cost. Driver age strongly affects the insurance premium.',
+    },
+
+    // ── Navigation ────────────────────────────────────────────────────────────
+    nav: {
+      prev: 'Back',
+      next: 'Continue',
+      submit: 'See my recommendation',
+      submitting: 'Calculating\u2026',
+    },
+
+    // ── Vehicle segments (Hero subtitle + D-65 no_match action card) ──────────
+    segment: {
+      mini: 'City car',
+      small: 'Subcompact',
+      compact: 'Compact',
+      saloon: 'Saloon',
+      executive: 'Executive saloon',
+      coupe_sport: 'Sport coupé',
+      mono: 'MPV',
+      compact_break: 'Compact estate',
+      saloon_break: 'Estate',
+      suv_urban: 'Urban SUV',
+      suv_compact: 'Compact SUV',
+      suv_family: 'Family SUV',
+      suv_large: 'Large SUV',
+    },
+
+    // ── Results (spec §11 rewritten + D-65 strict matching + v62.5 terminology) ──
+    // V1 consistency: "monthly budget" not "TCO" in user-facing text.
+    result: {
+      // Hero (spec §11.7)
+      best_option: 'YOUR BEST OPTION',
+      per_month: '/ month',
+      all_inclusive: 'all-in',
+      see_details: 'See details \u2192',
+      modify_criteria: 'Modify my criteria',
+      add_to_garage: 'Add to garage',
+      see_alternatives_tpl: 'See {n} alternatives',
+      hide_alternatives: 'Hide',
+      compare_with: 'Compare with another',
+      purchase_price: 'Purchase price',
+      age_new: 'New',
+      age_2: '2 yrs',
+      age_5: '5 yrs',
+      age_7: '7 yrs',
+      age_10: '10 yrs',
+
+      // Strict segment matching (D-65, V1 v62.13)
+      strict_badge: 'Matches all your criteria',
+      no_match_title_tpl: 'No {requestedSeg} matches your criteria at {budget}',
+      no_match_alternative_tpl: 'It\u2019s a {actualSeg}, not a {requestedSeg}',
+      no_match_advice: 'Increase your budget, explore a different age, or broaden your criteria.',
+
+      // Age comparator (spec §11.6)
+      age_comparator_title: 'Same budget, different ages',
+      age_comparator_subtitle: 'See what your budget gets you depending on vehicle age',
+      age_col_new: 'NEW',
+      age_col_2: '2-YEAR-OLD',
+      age_col_5: '5-YEAR-OLD',
+      age_col_7: '7-YEAR-OLD',
+      age_col_10: '10-YEAR-OLD',
+      recommended_badge: 'RECOMMENDED',
+      no_match: 'No vehicle available at this age within your budget',
+      scroll_hint: '\u2192 swipe to see all ages',
+
+      // « Why this recommendation » (visible by default, spec §11.7)
+      why_title: 'Why this recommendation',
+      why_synthesis: 'The optimal choice for your budget and profile.',
+      why_savings:
+        'For your profile ({pref}), {pt} offers the best total budget ratio. ' +
+        'You save {savings}/month compared to an equivalent petrol model. ' +
+        'This recommendation factors in your mileage, trip patterns and ' +
+        'applicable tax incentives.',
+      why_overpay:
+        'For your profile ({pref}), {pt} remains relevant despite ' +
+        'a roughly {savings}/month premium vs petrol. ' +
+        'This premium is offset by gains in range, driving experience or ' +
+        'environmental impact depending on your stated priorities.',
+      why_closing:
+        'Explore the ages above to see the impact on the recommended vehicle, ' +
+        'or check the cost breakdown below.',
+
+      // Alternatives (spec §11.7)
+      alternatives_title: 'Other relevant options',
+      alternatives_subtitle: 'Based on your criteria, these vehicles are also worth considering',
+      delta_more: '+ {amount}/month',
+      delta_less: '\u2212 {amount}/month',
+      reason_more: 'Switch to {pt} for an extra {amount}/month',
+      reason_less: 'Save {amount}/month with {pt}',
+      reason_equal: 'Equivalent cost with {pt}',
+
+      // Collapsible sections (spec §11.7) — "budget" terminology, not "TCO"
+      details_monthly: 'Monthly budget breakdown',
+      details_pt_compare: 'Powertrain comparison',
+      details_methodology: 'Methodology',
+      details_sources: 'Data sources',
+      details_methodology_soon:
+        'A detailed description of the CarPIQ methodology ' +
+        '(calculations, assumptions, cost scope) will be published shortly.',
+      details_sources_soon:
+        'Data sources (catalog prices, depreciation curves, insurance grids, ' +
+        'maintenance statistics) will be detailed shortly.',
+
+      // Baseline keys kept (used by ResultCard)
+      comparison_title: 'Comparison by powertrain',
+      breakdown_title: 'Monthly budget breakdown',
+      col_pt: 'Powertrain',
+      col_entry: 'Entry price',
+      col_monthly: 'Monthly budget',
+      tag: 'Recommended',
+      depr5: 'Depreciation over 5 years',
+      energy: 'Energy / year',
+      maint: 'Maintenance / year',
+      rep: 'Repairs / year',
+      monthly_total: 'Total monthly budget',
+
+      // ── Trichotomy (spec §11.6 rewritten 2026-05-29 — V1 align) ─────────
+      // Central question + subtitle
+      question_tpl: 'With {budget}, what can you afford?',
+      question_subtitle:
+        'New, 2, 5, 7 or 10 years old: different cars for the same budget.',
+
+      // Window controls
+      reset_view: 'Back to best budget',
+      shift_prev: 'Previous age',
+      shift_next: 'Next age',
+
+      // Long age labels (Hero subtitle)
+      age_new_long: 'new',
+      age_2_long: '2-year-old',
+      age_5_long: '5-year-old',
+      age_7_long: '7-year-old',
+      age_10_long: '10-year-old',
+
+      // Tag for highlighted column (topColumn)
+      best_budget_tag: 'BEST MONTHLY BUDGET',
+      best_budget_badge: 'Matches all your criteria',
+
+      // Positional tags per column (V1 line 26207)
+      tag_best_budget: 'BEST BUDGET',
+      tag_same_category: 'Same category',
+      tag_same_model_lower_price: 'Same model — lower price',
+      tag_segment_upgrade: '✓ More car — upgraded segment',
+      tag_more_car: '✓ More car for your budget',
+
+      // Vehicle card
+      investment_label: 'investment',
+      // V1 align v64.0.4 (lines 26258, 26295) — labels shown when all vehicles
+      // in the column are above the user's strict budget.
+      out_of_strict_budget_label: 'over strict budget',
+      out_of_strict_budget_intro: 'Over strict budget — closest available:',
+      save_per_month_vs_new: '{amount}/month vs new',
+      save_total_vs_new: '−{amount} saved vs new',
+      also_top_in_tpl: 'Also top in: {ages}',
+      new_ref_tpl: '(new {price})',
+      column_empty: 'No vehicle available at this budget for this age.',
+
+      // Powertrain groups (V2 UX filters)
+      pt_group: {
+        electric: 'Electric',
+        hybrid: 'Hybrid',
+        thermal: 'Petrol/Diesel',
+      },
+
+      // Generic arguments per powertrain group (Phase 3 — to be enriched per
+      // vehicle in Phase 4 from the catalog)
+      arg: {
+        electric_1: 'Zero tailpipe emissions',
+        electric_2: 'Home charging available',
+        hybrid_1: 'No need to plug in',
+        hybrid_2: 'Lower city consumption',
+        thermal_1: 'Dense fuel station network',
+        thermal_2: 'No charging constraint',
+      },
+    },
+
+    // ── Powertrains (v62.5: user-friendly labels) ─────────────────────────────
+    pt: {
+      ice: 'Petrol',
+      hev: 'Hybrid',
+      phev: 'Plug-in hybrid',
+      bev: 'Electric',
+      die: 'Diesel',
+    },
+
+    error: 'The calculation failed. Please try again in a moment.',
+  },
   meta: {
     home_title: 'CarPIQ: independent European car comparison platform',
     home_description:
@@ -30,6 +467,9 @@ const en: Dictionary = {
     glossary_title: 'CarPIQ automotive glossary: TCO, depreciation, WLTP…',
     glossary_description:
       'All the key terms to understand the true cost of a car in Europe: TCO, depreciation, WLTP, eco bonus/penalty, BEV, PHEV, segments and body types.',
+    parcours_title: 'Find your ideal car | CarPIQ',
+    parcours_description:
+      'Answer a few questions and discover the powertrain and vehicle with the best monthly budget for your usage. No ads, no bias.',
   },
 
   nav: {
@@ -54,11 +494,21 @@ const en: Dictionary = {
 
   home: {
     hero: {
-      title: 'Which car should you buy, and what will it really cost?',
-      subtitle:
-        '3 minutes. Personalised calculation based on your driving and vehicle age.',
+      title: 'Find your car.',
+      subtitle: 'Your real, personalised cost.',
       image_alt:
         'Panoramic view of a European road with cars, illustrating the choice of a car',
+    },
+    intro: {
+      heading: 'Choosing a car has become a headache.',
+      questions: 'Electric or hybrid? New or used?',
+      promise: 'CarPIQ gives you THE answer:',
+      point_1:
+        'Models that truly match your needs, with the lowest total cost for your usage.',
+      point_2:
+        'Compare the real cost of your current car with that of your next one.',
+      point_3:
+        'A unique database offering the most accurate total cost estimate on the European market.',
     },
     ctas: {
       question: 'What would you like to do?',
@@ -269,7 +719,7 @@ const en: Dictionary = {
       press_title: 'Press and media',
       press_desc: 'Interview, press release, data for an article',
       partnerships_title: 'Partnerships',
-      partnerships_desc: 'Commercial or academic collaboration',
+      partnerships_desc: 'Academic or institutional collaboration',
     },
     section_form: 'Send us a message',
     field_name: 'Your name',

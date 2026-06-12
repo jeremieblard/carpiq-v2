@@ -18,7 +18,7 @@ import type {
   TcoResult,
 } from './types';
 import { calcTco } from './tco-engine';
-import { purchAtAge } from './pricing';
+import { purchAtAge, newPFor } from './pricing';
 import { incForCar } from './incentives';
 import {
   getBodySegs,
@@ -27,6 +27,7 @@ import {
   carHasAWD_v609,
 } from './body-segments';
 import { carHasAWDFromCatalog } from './catalog';
+import { dbForAge } from './db-builder';
 import { applyFilters } from './filters';
 import type { FilterStateRef } from './filters';
 import {
@@ -37,6 +38,9 @@ import {
   home,
 } from './scoring';
 import type { ScoringStateRef } from './scoring';
+import type { SubjectiveScores, VehicleRelationship } from './types';
+import { subjectiveAlignment, relationshipAlignment } from './novice-axis';
+import type { AxisTheme } from './novice-axis';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types des outputs Palier 3c
@@ -125,7 +129,8 @@ export function bestPt(
   // Premier passage : strict
   for (const pt of ranked) {
     const hasMatch = TEST_AGES.some((age) =>
-      DB.some((c) => {
+      // A1 : historiques exclus du neuf (age 0), inclus en occasion.
+      dbForAge(DB, age).some((c) => {
         if (c.pt !== pt) return false;
         const net = purchAtAge(c, age, country) - incForCar(c, age);
         const segOk =
@@ -141,7 +146,8 @@ export function bestPt(
   // Second passage : sans contrainte body/AWD
   for (const pt of ranked) {
     const hasMatch = TEST_AGES.some((age) =>
-      DB.some(
+      // A1 : historiques exclus du neuf (age 0), inclus en occasion.
+      dbForAge(DB, age).some(
         (c) =>
           c.pt === pt &&
           purchAtAge(c, age, country) - incForCar(c, age) <= stRef.budget,
@@ -177,6 +183,40 @@ export function bestPt(
  * @param age     Catégorie d'âge demandée
  * @param country Pays
  */
+/**
+ * Incrément 3 (option B) — réordonne un classement DÉJÀ trié par TCO pour que le
+ * top soit l'optimum TCO PARMI les véhicules alignés avec l'archétype (thèmes),
+ * en CONSERVANT toute la liste derrière (le spectre du trio novice survit).
+ *
+ * Sous-ensemble aligné = moitié haute par score d'alignement (somme sur les
+ * thèmes) — même seuil que le tri novice. Repli : pool <= 3 ou aucun thème →
+ * pas de réordonnancement (déjà TCO pur). Ne supprime jamais de véhicule.
+ */
+function reorderAlignedFirst(
+  scored: RankedVehicle[],
+  themes: readonly AxisTheme[],
+  rel?: VehicleRelationship | null,
+): RankedVehicle[] {
+  const MIN = 3;
+  // Réordonne si thèmes subjectifs (novice) OU réponse Transport/Plaisir (tous
+  // parcours, §6.1). Sinon tri TCO pur = parité V1.
+  if (scored.length <= MIN || (themes.length === 0 && !rel)) return scored;
+  const align = (r: RankedVehicle): number => {
+    const s = (r.car as Vehicle & { subjective_scores?: SubjectiveScores }).subjective_scores;
+    return (
+      themes.reduce((acc, t) => acc + subjectiveAlignment(t, s), 0) +
+      relationshipAlignment(rel, s)
+    );
+  };
+  const byAlign = [...scored].sort((a, b) => align(b) - align(a));
+  const cut = Math.max(MIN, Math.ceil(byAlign.length / 2));
+  const alignedSet = new Set(byAlign.slice(0, cut));
+  // `scored` est déjà trié par TCO → on préserve cet ordre dans chaque groupe.
+  const aligned = scored.filter((r) => alignedSet.has(r));
+  const rest = scored.filter((r) => !alignedSet.has(r));
+  return [...aligned, ...rest];
+}
+
 export function rankWithRelaxation(
   DB: readonly Vehicle[],
   stRef: FilterStateRef & ScoringStateRef,
@@ -184,7 +224,8 @@ export function rankWithRelaxation(
   country: Country,
 ): RankingResult {
   for (let level = 0; level <= 3; level++) {
-    const pool = applyFilters(DB, stRef, age, level, country);
+    // A1 : historiques exclus du neuf (age 0), inclus en occasion (SSOT, flag).
+    const pool = applyFilters(dbForAge(DB, age), stRef, age, level, country);
     if (pool.length === 0) continue;
 
     const scored: RankedVehicle[] = pool
@@ -211,7 +252,16 @@ export function rankWithRelaxation(
 
     if (scored.length > 0) {
       scored.sort((a, b) => a.tcoMonthly - b.tcoMonthly);
-      return { rankings: scored, level };
+      // Incr 3 (option B) : thèmes subjectifs déclarés (novice) → réordonne
+      // aligné-d'abord (top = TCO-best parmi alignés), liste complète conservée.
+      // Sans thèmes (expert/standard) → tri TCO pur = parité V1 stricte.
+      const themes = (stRef as ScoringStateRef).subjectiveThemes;
+      const rel = (stRef as ScoringStateRef).vehicle_relationship;
+      const rankings =
+        (themes && themes.length > 0) || rel
+          ? reorderAlignedFirst(scored, themes ?? [], rel)
+          : scored;
+      return { rankings, level };
     }
   }
 
@@ -252,22 +302,27 @@ export function getRec(
   const trips = stRef.trips ?? 'mixed';
   const awdWanted = wantsAWD(stRef.bodyMod);
 
+  // A1 : tout ce que getRec construit ici est au neuf (refCar, bTco, iceRef,
+  // ptComp à age 0) → on travaille sur la vue sans générations historiques.
+  // bestPt (ci-dessus) gère son propre gate par âge en interne.
+  const DB0 = dbForAge(DB, 0);
+
   // refCar : cascade de 3 niveaux
   const refCar: Vehicle =
-    DB.find(
+    DB0.find(
       (c) =>
         c.pt === best &&
         (bodySegs.length === 0 ||
           (c.seg ?? []).some((s) => bodySegs.includes(s))) &&
         (!awdWanted || carHasAWD(c)),
     ) ??
-    DB.find((c) => c.pt === best) ??
+    DB0.find((c) => c.pt === best) ??
     DB[0];
 
   // TCO sur refCar (age 0)
   const bTco: TcoResult = calcTco({
     pt: best,
-    newP: refCar.newP,
+    newP: newPFor(refCar, country),
     brand: refCar.brand,
     age: 0,
     km,
@@ -280,10 +335,10 @@ export function getRec(
   });
 
   // ICE reference (pour comparaison)
-  const iceRef: Vehicle = DB.find((c) => c.pt === 'ice') ?? DB[0];
+  const iceRef: Vehicle = DB0.find((c) => c.pt === 'ice') ?? DB[0];
   const iceTco: TcoResult = calcTco({
     pt: 'ice',
-    newP: iceRef.newP,
+    newP: newPFor(iceRef, country),
     brand: iceRef.brand,
     age: 0,
     km,
@@ -304,7 +359,7 @@ export function getRec(
 
   const ptComp: PtCompItem[] = ptList
     .map((pt): PtCompItem | null => {
-      const pool = DB.filter((car) => {
+      const pool = DB0.filter((car) => {
         if (car.pt !== pt) return false;
         const net = purchAtAge(car, 0, country) - incForCar(car, 0);
         const segOk =
@@ -312,7 +367,7 @@ export function getRec(
           (car.seg ?? []).some((s) => bodySegs.includes(s));
         return net <= stRef.budget && segOk;
       });
-      const wider = DB.filter((c) => c.pt === pt);
+      const wider = DB0.filter((c) => c.pt === pt);
       const candidates = pool.length > 0 ? pool : wider;
       if (candidates.length === 0) return null;
 
@@ -324,7 +379,7 @@ export function getRec(
 
       const tc = calcTco({
         pt,
-        newP: ref.newP,
+        newP: newPFor(ref, country),
         brand: ref.brand,
         age: 0,
         km,
@@ -353,4 +408,94 @@ export function getRec(
     bodySegs,
     ptComp,
   };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// #4 — Alternatives budget + alternative de motorisation (port V1)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Mode d'affichage de la reco (port V1 `determineDisplayMode`, l.21789). */
+export type DisplayMode =
+  | 'main_with_pt_confirmation'
+  | 'main_with_alternative'
+  | 'main_only';
+
+/** Alternative de motorisation retenue (port V1 `getPtAlternative`). */
+export interface PtAlternative {
+  car: Vehicle;
+  score: number;
+  pt: Powertrain;
+}
+
+/**
+ * Pool d'alternatives budget — port V1 (l.26459) : neuf (age 0) + occasions
+ * récentes (2 et 5 ans), chacune plafonnée à 1.3× budget, segment utilisateur
+ * respecté, dédupé par id (1ʳᵉ occurrence = âge le plus bas). Sert de base à
+ * `getPtAlternative` (et peut alimenter une liste « autres options »).
+ */
+export function buildBudgetAltPool(
+  DB: readonly Vehicle[],
+  stRef: ScoringStateRef,
+  country: Country,
+): Vehicle[] {
+  const bodySegs = getBodySegs(stRef.body);
+  const cap = Math.round(1.3 * (stRef.budget ?? 0));
+  const segOk = (c: Vehicle): boolean =>
+    bodySegs.length === 0 || (c.seg ?? []).some((s) => bodySegs.includes(s));
+  const seen = new Set<string>();
+  const out: Vehicle[] = [];
+  for (const age of [0, 2, 5]) {
+    for (const c of dbForAge(DB, age)) {
+      if (!c?.id || seen.has(c.id)) continue;
+      const net = purchAtAge(c, age, country) - incForCar(c, age);
+      if (net > 0 && net <= cap && segOk(c)) {
+        seen.add(c.id);
+        out.push(c);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Meilleure alternative de motorisation préférée — port V1 `getPtAlternative`
+ * (l.21746). Filtre le pool sur `preferredPt`, score via `carPrefScore`, renvoie
+ * le mieux scoré PAS déjà présent dans la reco principale (`mainTopIds`).
+ *
+ * @param mainTopIds ids des véhicules déjà affichés en tête (tops de colonnes
+ *   trichotomie) — à fournir par l'orchestration (store), pas par getRec dont le
+ *   refCar est forcé au pt `best`.
+ */
+export function getPtAlternative(
+  cars: readonly Vehicle[],
+  preferredPt: Powertrain | null,
+  mainTopIds: readonly string[],
+  stRef: ScoringStateRef,
+): PtAlternative | null {
+  if (cars.length === 0 || !preferredPt) return null;
+  const exclude = new Set(mainTopIds);
+  const matching = cars.filter((c) => c.pt === preferredPt);
+  if (matching.length === 0) return null;
+  const scored = matching
+    .map((car) => ({ car, score: carPrefScore(car, preferredPt, stRef), pt: preferredPt }))
+    .sort((a, b) => b.score - a.score);
+  return scored.find((s) => s.car.id != null && !exclude.has(s.car.id)) ?? null;
+}
+
+/**
+ * Décide le mode d'affichage — port V1 `determineDisplayMode` (l.21789).
+ *   - reco principale contient déjà la motorisation préférée → confirmation
+ *   - sinon, une alternative existe → on l'affiche
+ *   - sinon → reco seule
+ */
+export function determineDisplayMode(
+  mainTopCars: readonly Vehicle[],
+  ptAlternative: PtAlternative | null,
+  preferredPt: Powertrain | null,
+): DisplayMode {
+  if (!preferredPt) return 'main_only';
+  if (mainTopCars.some((c) => c && c.pt === preferredPt)) {
+    return 'main_with_pt_confirmation';
+  }
+  return ptAlternative ? 'main_with_alternative' : 'main_only';
 }

@@ -18,11 +18,14 @@ import {
   $canSubmit,
   $scoringStateRef,
   $country,
+  $entryMode,
+  $answers,
   CLASS_ORDER,
   nextClass,
   prevClass,
 } from '@/stores/parcours';
-import { fetchRecommendation, $recStatus } from '@/stores/recommend';
+import { fetchRecommendation, $recStatus, fetchNoviceResults, $noviceAxisStatus } from '@/stores/recommend';
+import { determineNoviceAxis } from '@/lib/novice-axis';
 
 const props = defineProps<{
   labels: {
@@ -39,22 +42,45 @@ const current = useStore($currentClass);
 const canAdvance = useStore($canAdvance);
 const canSubmit = useStore($canSubmit);
 const recStatus = useStore($recStatus);
+const noviceAxisStatus = useStore($noviceAxisStatus);
+const entryMode = useStore($entryMode);
+const answers = useStore($answers);
 const stRef = useStore($scoringStateRef);
 const country = useStore($country);
 
+
 const isFirst = computed(() => current.value === CLASS_ORDER[0]);
 const isLast = computed(() => current.value === CLASS_ORDER[CLASS_ORDER.length - 1]);
-const isSubmitting = computed(() => recStatus.value === 'loading');
+const isSubmitting = computed(
+  () => recStatus.value === 'loading' || noviceAxisStatus.value === 'loading',
+);
 
 const nextDisabled = computed(() =>
-  isLast.value ? !canSubmit.value || isSubmitting.value : !canAdvance.value,
+  isLast.value
+    ? !canAdvance.value || !canSubmit.value || isSubmitting.value
+    : !canAdvance.value,
 );
 
 async function onNext(): Promise<void> {
   if (isLast.value) {
-    if (!canSubmit.value || isSubmitting.value) return;
-    await fetchRecommendation({ stRef: stRef.value, country: country.value });
-    if ($recStatus.get() === 'success') props.onSubmitted?.();
+    if (!canAdvance.value || !canSubmit.value || isSubmitting.value) return;
+    if (entryMode.value === 'novice') {
+      // §14.10 — résultats novices : axe d'arbitrage déduit du profil, puis
+      // sélection des 3 options (budget renseigné = typeof number).
+      const a = answers.value;
+      const axis = determineNoviceAxis({
+        budgetKnown: typeof a.budget === 'number',
+        usage: a.nvUsage,
+        archetypes: a.nvArchetypes ?? [],
+        family: a.nvFamily,
+        constraints: a.nvConstraints ?? [],
+      });
+      await fetchNoviceResults({ stRef: stRef.value, country: country.value, axis });
+      if ($noviceAxisStatus.get() === 'success') props.onSubmitted?.();
+    } else {
+      await fetchRecommendation({ stRef: stRef.value, country: country.value });
+      if ($recStatus.get() === 'success') props.onSubmitted?.();
+    }
   } else {
     nextClass();
   }
@@ -94,13 +120,24 @@ async function onNext(): Promise<void> {
   margin-top: 2rem;
 }
 .sn__btn {
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.625rem;
+  padding: 0.8rem 1.6rem;
+  border-radius: var(--radius-lg, 0.75rem);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--text-base, 0.95rem);
+  min-height: 48px;
   cursor: pointer;
   border: 1.5px solid transparent;
-  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+.sn__btn--primary {
+  background: var(--sn-accent, #0f6e56);
+  color: #fff;
+  margin-left: auto;
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0,0,0,.04));
+}
+.sn__btn--primary:not(:disabled):hover {
+  background: var(--sn-accent-hover, #0a5040);
+  box-shadow: var(--shadow-md, 0 2px 8px rgba(0,0,0,.06));
 }
 .sn__btn:disabled {
   cursor: not-allowed;
@@ -117,13 +154,5 @@ async function onNext(): Promise<void> {
 }
 .sn__btn--ghost:not(:disabled):hover {
   border-color: var(--sn-border-hover, #a6a6b8);
-}
-.sn__btn--primary {
-  background: var(--sn-accent, #1f6feb);
-  color: #fff;
-  margin-left: auto;
-}
-.sn__btn--primary:not(:disabled):hover {
-  background: var(--sn-accent-hover, #1a5fd0);
 }
 </style>

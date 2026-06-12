@@ -110,6 +110,26 @@ function _countryPriceAdj(country: Country | null | undefined): number {
 }
 
 /**
+ * Prix neuf pour un pays donné — **affine** `_countryPriceAdj` (% plat par pays,
+ * V1 l.12024) avec le prix mfr par marché réel quand il existe (`newP_by_market`,
+ * posé par db-builder depuis l'étape 16b). Sinon retombe sur `newP × _countryPriceAdj`.
+ *
+ * Ce n'est pas une nouvelle mécanique : c'est le même point d'ajustement pays que
+ * V1, avec une donnée plus précise quand on l'a (ex. l'iX réellement moins cher en
+ * CH que le ×1.15 plat ne le suggère). Exporté pour que `calcTco`
+ * (trichotomy/recommendation) parte de la même base pays que `purchAtAge`.
+ */
+export function newPFor(car: Vehicle, country: Country | null | undefined): number {
+  const byMarket = country
+    ? (car as Vehicle & { newP_by_market?: Record<string, number> }).newP_by_market?.[
+        country.toLowerCase()
+      ]
+    : undefined;
+  if (byMarket != null && byMarket > 0) return Math.round(byMarket);
+  return Math.round(car.newP * _countryPriceAdj(country));
+}
+
+/**
  * Multiplicateur de dépréciation par marque (fallback 1 si inconnue).
  *
  * Utilisé uniquement par `purchAtAgeStatic` (niveau 3 de la cascade).
@@ -317,7 +337,6 @@ export function purchAtAge(
   country: Country,
   kmOverride?: number,
 ): number {
-  const adj = _countryPriceAdj(country);
   const kmTotal =
     typeof kmOverride === 'number' && kmOverride > 0
       ? kmOverride
@@ -351,18 +370,19 @@ export function purchAtAge(
     }
   }
 
-  // Niveau 2 : depr_curves avec adjustment pays
+  // Niveau 2 : depr_curves — base pays = newPFor (mfr réel sinon × _countryPriceAdj)
   if (age === 0) {
-    return Math.round(car.newP * adj);
+    return newPFor(car, country);
   }
 
   if (getDeprCurvesData()) {
     const ratio = deprRatioBySegment(car, age, kmTotal, country);
     if (ratio && ratio > 0) {
-      return Math.round(car.newP * ratio * adj);
+      return Math.round(newPFor(car, country) * ratio);
     }
   }
 
-  // Niveau 3 : DEPR statique avec adjustment pays
-  return Math.round(purchAtAgeStatic(car, age) * adj);
+  // Niveau 3 : DEPR statique — base pays = newPFor
+  const curve = DEPR[car.pt] ?? DEPR.ice;
+  return Math.round(newPFor(car, country) * curve[Math.min(age, 10)] * brandDeprMult(car.brand));
 }

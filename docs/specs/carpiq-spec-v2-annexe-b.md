@@ -1730,80 +1730,67 @@ export const sessionState = {
 
 ## 11. Gestion d'état partagé
 
-### 11.1 Pattern recommandé : Nano stores
+> **⚠️ Note de correction (2026-05-28).** Cette section contenait initialement un
+> exemple de store (`$questionnaire`, structure hiérarchique, types `string`
+> libres, budget en CHF/mensualité, écrit pour React) rédigé comme *illustration
+> de pattern avant que le contrat moteur ne soit établi*. Cet exemple s'est
+> révélé **factuellement incompatible** avec le moteur réel (vérifié contre le
+> code Phase 1) : le moteur consomme un `ScoringStateRef` **plat** à 10 champs
+> avec des **enums stricts** (`KmCategory`, `Pref`…), un `budget` qui est un
+> **prix d'achat** (pas une mensualité), un champ `bodyMod` (filtrage AWD), et le
+> stack est **Vue**, pas React. L'exemple périmé a donc été retiré. Voir le
+> contrat d'interface Parcours→Moteur §0 qui acte ce point.
+>
+> **Principe directeur** : le code testé fait foi. La documentation décrit des
+> principes ; elle ne duplique jamais l'implémentation du store, sous peine de
+> recréer une divergence documentation/code (le même piège que DB_V1 vs
+> catalogue). En cas de contradiction entre cette annexe et le code, **le code et
+> ses tests l'emportent toujours**.
 
-Pour Astro avec îlots React, les nano stores sont la solution la plus efficace pour partager l'état entre composants interactifs.
+### 11.1 Principes de gestion d'état du parcours
 
-```typescript
-// src/lib/stores/questionnaire.ts
-import { atom, map } from 'nanostores';
+L'état partagé entre les îlots interactifs (Vue) repose sur **nanostores**
+(`@nanostores/vue`), choisi pour son intégration légère avec les îlots Astro et
+sa réactivité cross-composants. Les principes, indépendants de l'implémentation
+exacte :
 
-export interface QuestionnaireState {
-  currentStep: number;
-  totalSteps: number;
-  answers: {
-    budget?: number;
-    usage?: {
-      mileage: string;
-      tripType: string;
-      charging: string;
-    };
-    segment?: string[];
-    location?: {
-      country: string;
-      ageRange: string;
-    };
-  };
-  isComplete: boolean;
-}
+**État riche, sortie plate dérivée.** Le store du parcours modélise un état
+*riche* (réponses par classe + progression + complétude), distinct du
+`ScoringStateRef` *plat* attendu par le moteur. La forme plate est **dérivée** de
+l'état riche au moment d'interroger le moteur, jamais stockée en double. Raison :
+l'état riche doit distinguer « non répondu » de « répondu » (information qu'un
+champ `null` du `ScoringStateRef` ne porte pas) pour piloter la navigation et la
+divulgation progressive.
 
-export const $questionnaire = map<QuestionnaireState>({
-  currentStep: 1,
-  totalSteps: 5,
-  answers: {},
-  isComplete: false,
-});
+**Valeurs = enums du moteur.** Tout champ de réponse émet la valeur d'enum exacte
+attendue par le moteur (ex. `'u10'` pour le kilométrage), jamais le libellé
+affiché. Le libellé traduit vit dans les dictionnaires i18n ; la valeur est
+l'enum. Cette règle d'or garantit que ce que l'UI capture est directement
+consommable par le moteur sans réinterprétation.
 
-export const updateBudget = (budget: number) => {
-  $questionnaire.setKey('answers', {
-    ...$questionnaire.get().answers,
-    budget,
-  });
-};
+**Complétude par classe pour la navigation.** La progression et la navigation
+(linéaire stricte) s'appuient sur une notion de *complétude par classe* calculée
+depuis l'état, pas sur un simple compteur d'étapes. C'est ce qui permet à la
+barre de progression et à la navigation de savoir quelles classes sont
+atteignables.
 
-export const nextStep = () => {
-  const current = $questionnaire.get().currentStep;
-  $questionnaire.setKey('currentStep', current + 1);
-};
-```
+**Persistance localStorage.** L'état est persisté sous la clé `carpiq_session`
+(voir §10.3) pour survivre à un rechargement, de façon SSR-safe.
 
-### 11.2 Usage dans un composant React
+**Couche de traduction UI→moteur.** Quand un choix utilisateur exprime une
+intention que le moteur ne résout pas directement (ex. une carrosserie sur une
+base non gérée), une couche de traduction convertit le choix vers l'équivalent
+le plus proche que le moteur sait traiter, sans modifier le moteur ni masquer le
+choix brut de l'utilisateur (conservé pour l'affichage).
 
-```typescript
-// src/components/interactive/BudgetSlider.tsx
-import { useStore } from '@nanostores/react';
-import { $questionnaire, updateBudget } from '@/lib/stores/questionnaire';
+### 11.2 Source de vérité de l'implémentation
 
-export const BudgetSlider: React.FC = () => {
-  const state = useStore($questionnaire);
-  const currentBudget = state.answers.budget || 25000;
-
-  return (
-    <div className="budget-slider">
-      <div className="budget-slider__value">CHF {currentBudget}</div>
-      <input
-        type="range"
-        min={8000}
-        max={80000}
-        step={1000}
-        value={currentBudget}
-        onChange={(e) => updateBudget(Number(e.target.value))}
-        className="budget-slider__input"
-      />
-    </div>
-  );
-};
-```
+L'implémentation réelle du store (types TypeScript, forme exacte de l'état,
+fonctions de dérivation et de navigation, couche de traduction) vit dans le code
+sous `src/stores/` et est couverte par ses tests. **Ce code est la source de
+vérité unique.** Pour comprendre ou modifier le store, se référer au code et à
+ses tests, pas à un extrait documentaire — aucun extrait ici ne doit être pris
+comme un contrat surpassant le code testé.
 
 ---
 

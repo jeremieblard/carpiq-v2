@@ -15,8 +15,8 @@
 
 import type { Powertrain, TripsCategory, Charging, Country, Urban, DeptCode } from './types';
 import { CONS, WLTP } from './constants/consumption';
-import { COUNTRY_ENERGY } from './constants/country-data';
-import { DD, DD_DEF } from './constants/dept-data';
+import { COUNTRY_ENERGY, DIESEL_PRICE } from './constants/country-data';
+import { DD, DD_DEF, COUNTRY_WP } from './constants/dept-data';
 import type { DeptData } from './constants/dept-data';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -46,6 +46,11 @@ export function getFP(country: Country): number {
   return getEnergyData(country).fp;
 }
 
+/** Prix diesel (€/L) pour le pays donné — A1 (ex-anomalie 0.88×essence). */
+export function getDP(country: Country): number {
+  return DIESEL_PRICE[country] ?? DIESEL_PRICE.fr;
+}
+
 /** Prix électricité à domicile (€/kWh) pour le pays donné. */
 export function getEP(country: Country): number {
   return getEnergyData(country).ep;
@@ -62,9 +67,11 @@ export function getEPU(country: Country): number {
  * ⚠ ANOMALIE A1 — Conserve le comportement V1 où `fuelCost` ICE/HEV/PHEV
  * utilise cette valeur au lieu de `getFP(country)`. À corriger au Hardening.
  */
+// A1 : fp()/FP_BASE ne servent plus (essence = getFP). Conservés inertes.
 function fp(): number {
   return FP_BASE;
 }
+void fp;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers — modificateurs de consommation
@@ -81,6 +88,7 @@ function fp(): number {
 function home(charging: Charging): boolean {
   return charging === 'socket' || charging === 'maybe';
 }
+void home;
 
 /**
  * Facteur de charge à domicile pour PHEV (0..1).
@@ -108,9 +116,10 @@ function phevChargeFactor(charging: Charging): number {
  * ⚠ ANOMALIE A4 — DD ne contient que des départements FR. Tous les
  * utilisateurs non-FR retombent sur DD_DEF. À étendre au Hardening.
  */
-function bevWinterPen(dept: DeptCode): number {
-  const dd: DeptData = (dept && DD[dept]) || DD_DEF;
-  return 1 + (dd.wp / 100) * 4 / 12;
+function bevWinterPen(dept: DeptCode, country: Country): number {
+  // A4 : département FR prioritaire ; sinon pénalité hiver du pays ; sinon défaut.
+  const wp = dept && DD[dept] ? DD[dept].wp : (COUNTRY_WP[country] ?? DD_DEF.wp);
+  return 1 + (wp / 100) * 4 / 12;
 }
 
 /**
@@ -195,23 +204,23 @@ export function fuelCost(
   const c = CONS[trips] ?? CONS.mixed;
   // Expression virgule V1 : (home(), fp()) → home() évalué pour rien, f = fp() = 1.72
   // ANOMALIE A1 conservée :
-  home(charging); // appelé pour reproduire l'effet de bord V1 (aucun en fait)
-  const f = fp(); // ⚠ jamais getFP(country) pour ICE/HEV/PHEV — bug A1
+  // A1 corrigé : essence/HEV/PHEV-thermique utilisent le vrai prix pays.
+  const fEss = getFP(country); // A1 : vrai prix essence pays (ex-1.72 forfaitaire)
   const um = urbanMod(pt, urban);
   const wm = wltpMult(pt, trips);
 
   if (pt === 'ice') {
-    return (km / 100) * c.ice * WLTP.ice * wm * f * um;
+    return (km / 100) * c.ice * WLTP.ice * wm * fEss * um;
   }
 
   if (pt === 'die') {
     // Seul cas où getFP() est correctement appelé (modulé × 0.88)
-    const fp_die = 0.88 * getFP(country);
+    const fp_die = getDP(country); // A1 : vrai prix diesel pays
     return (km / 100) * (c.die ?? c.ice) * WLTP.die * wm * fp_die * um;
   }
 
   if (pt === 'hev') {
-    return (km / 100) * c.hev * WLTP.hev * wm * f * um;
+    return (km / 100) * c.hev * WLTP.hev * wm * fEss * um;
   }
 
   if (pt === 'phev') {
@@ -220,10 +229,10 @@ export function fuelCost(
       const elecShare = 0.55 * cf;
       return (
         ((km * elecShare) / 100) * c.pon * WLTP.phev * wm * getEP(country) +
-        ((km * (1 - elecShare)) / 100) * c.poff * WLTP.phev * wm * f
+        ((km * (1 - elecShare)) / 100) * c.poff * WLTP.phev * wm * fEss
       ) * um;
     }
-    return (km / 100) * c.poff * WLTP.phev * (2.5 * wm) * f * um;
+    return (km / 100) * c.poff * WLTP.phev * (2.5 * wm) * fEss * um;
   }
 
   if (pt === 'bev') {
@@ -239,7 +248,7 @@ export function fuelCost(
     } else {
       r = 0.7 * ep_pub + 0.3 * ep_home;
     }
-    return (km / 100) * c.bev * WLTP.bev * bevWinterPen(dept) * r * um;
+    return (km / 100) * c.bev * WLTP.bev * bevWinterPen(dept, country) * r * um;
   }
 
   return 0;

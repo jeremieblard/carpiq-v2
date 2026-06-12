@@ -17,31 +17,24 @@
  */
 import { ref, onMounted, onBeforeUnmount, computed } from 'vue';
 import Icon from '../atoms/Icon.vue';
-import { LANGUAGES, useT, pathInLang, type Lang } from '../../i18n';
-
+import { LANGUAGES, useT, pathInLang, LANGUAGE_NAMES, type Lang } from '../../i18n';
 interface Props {
   /** Langue courante (passée par la page Astro depuis getLangFromUrl). */
   lang: Lang;
   /** Path courant de l'URL (Astro.url.pathname). */
   currentPath: string;
 }
-
 const props = defineProps<Props>();
-
 const t = useT(props.lang);
 const open = ref(false);
 const containerRef = ref<HTMLElement | null>(null);
-
 const otherLanguages = computed(() => LANGUAGES.filter((l) => l !== props.lang));
-
 function toggle() {
   open.value = !open.value;
 }
-
 function close() {
   open.value = false;
 }
-
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape' && open.value) {
     close();
@@ -50,25 +43,21 @@ function onKeydown(e: KeyboardEvent) {
     if (btn instanceof HTMLButtonElement) btn.focus();
   }
 }
-
 function onClickOutside(e: MouseEvent) {
   if (!containerRef.value) return;
   if (!containerRef.value.contains(e.target as Node)) {
     close();
   }
 }
-
 onMounted(() => {
   document.addEventListener('keydown', onKeydown);
   document.addEventListener('click', onClickOutside);
 });
-
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown);
   document.removeEventListener('click', onClickOutside);
 });
 </script>
-
 <template>
   <div ref="containerRef" class="relative inline-block">
     <button
@@ -85,7 +74,6 @@ onBeforeUnmount(() => {
       <span class="uppercase">{{ lang }}</span>
       <Icon name="chevron-down" :size="14" aria-hidden="true" />
     </button>
-
     <ul
       v-if="open"
       role="menu"
@@ -106,7 +94,7 @@ onBeforeUnmount(() => {
                  focus:outline-none focus:bg-teal-50 focus:text-teal-900"
         >
           <span class="uppercase font-medium mr-2">{{ otherLang }}</span>
-          <span class="text-gray-600">{{ t(`language.${otherLang}` as 'language.fr' | 'language.en') }}</span>
+          <span class="text-gray-600">{{ LANGUAGE_NAMES[otherLang] }}</span>
         </a>
       </li>
     </ul>

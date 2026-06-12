@@ -32,6 +32,7 @@ export const SEG_MAP: Record<BodyBase, readonly Segment[]> = {
   saloon: ['saloon'],
   executive: ['executive', 'saloon'],
   coupe: ['coupe_sport'],
+  mono: ['mono', 'minivan' as Segment], // additif novice (monospace) — inatteignable sinon
 } as const;
 
 /**
@@ -87,6 +88,7 @@ export const SEG_RANK: Record<string, number> = {
   suv_large: 6,
   awd: 4,
   mono: 4,
+  minivan: 4,
 } as const;
 
 /**

@@ -1,0 +1,294 @@
+---
+/**
+ * Page parcours — `/fr/parcours`.
+ *
+ * Source : spec annexe A sections 6-11 (parcours principal, 4 classes
+ * sémantiques + résultats), divulgation progressive (annexe B §11).
+ *
+ * Structure : FunnelLayout (chrome minimal) + QuestionnaireFlow (îlot Vue unique
+ * monté client:load qui orchestre les 4 classes et l'affichage des résultats).
+ *
+ * Les libellés sont résolus ici (useT) et passés au composant en prop `labels`,
+ * pour que l'îlot reste agnostique de l'i18n côté serveur.
+ *
+ * 2026-05-28 — `labelKeys` enrichi avec les ~30 clés de la spec §11 réécrite
+ * (trichotomie V1) :
+ *   - parcours.segment.*  (13 libellés segments — Hero sous-titre + D-65 no_match)
+ *   - parcours.result.age_*_long (libellés âge longs pour le Hero)
+ *   - parcours.result.strict_badge + no_match_* (strict segment matching D-65)
+ *   - parcours.result.question_tpl + question_subtitle (question centrale)
+ *   - parcours.result.same_category_tag + best_budget_tag + more_car_tag
+ *   - parcours.result.investment_label + save_*_vs_new + new_ref_tpl + see_others_tpl
+ *   - parcours.result.pt_group.* + arg.* (filtres motorisation + arguments)
+ *   - parcours.result.details_* (sections déroulables)
+ *   - parcours.result.why_synthesis (WhyThisChoice visible par défaut)
+ *
+ * Clés retirées (composants supprimés) : age_comparator_*, age_col_*,
+ * alternatives_*, delta_*, reason_*, no_match (single), scroll_hint,
+ * best_option (remplacé par best_budget_tag), purchase_price, compare_with.
+ */
+import FunnelLayout from '../../components/layouts/FunnelLayout.astro';
+import QuestionnaireFlow from '../../components/interactive/QuestionnaireFlow.vue';
+import { getLangFromUrl, useT } from '../../i18n';
+
+// Illustrations funnel (astro:assets) — paires desktop/mobile, comme l'accueil.
+import budgetD from '../../assets/illustrations/funnel/step-budget.webp';
+import budgetM from '../../assets/illustrations/funnel/step-budget-mobile.webp';
+import usageD from '../../assets/illustrations/funnel/step-mileage-usage.webp';
+import usageM from '../../assets/illustrations/funnel/step-mileage-usage-mobile.webp';
+import vehicleD from '../../assets/illustrations/funnel/step-body-type.webp';
+import resultsBannerD from '../../assets/illustrations/results/results-banner.webp';
+import vehicleM from '../../assets/illustrations/funnel/step-body-type-mobile.webp';
+import contextD from '../../assets/illustrations/guide-me/guide-step-4-values.webp';
+import contextM from '../../assets/illustrations/guide-me/guide-step-4-values-mobile.webp';
+
+const illustrations = {
+  budget: { d: budgetD.src, m: budgetM.src },
+  usage: { d: usageD.src, m: usageM.src },
+  vehicle: { d: vehicleD.src, m: vehicleM.src },
+  context: { d: contextD.src, m: contextM.src },
+  results: { d: resultsBannerD.src, m: resultsBannerD.src },
+};
+
+// Silhouettes archétypes (Classe 3, spec annexe A §9.3) — 8 types UX V2.
+import btCitadine from '../../assets/illustrations/funnel/body-types/citadine.webp';
+import btCompact from '../../assets/illustrations/funnel/body-types/compact.webp';
+import btBerline from '../../assets/illustrations/funnel/body-types/berline.webp';
+import btBreak from '../../assets/illustrations/funnel/body-types/break.webp';
+import btSuvUrbain from '../../assets/illustrations/funnel/body-types/suv_urbain.webp';
+import btSuvFamilial from '../../assets/illustrations/funnel/body-types/suv_familial.webp';
+import btCoupe from '../../assets/illustrations/funnel/body-types/coupe.webp';
+import btMonospace from '../../assets/illustrations/funnel/body-types/monospace.webp';
+import arSportif from '../../assets/illustrations/guide-me/archetypes/archetype-sportif.webp';
+import arElegant from '../../assets/illustrations/guide-me/archetypes/archetype-elegant.webp';
+import arModerne from '../../assets/illustrations/guide-me/archetypes/archetype-moderne.webp';
+import arRobuste from '../../assets/illustrations/guide-me/archetypes/archetype-robuste.webp';
+import arEpure from '../../assets/illustrations/guide-me/archetypes/archetype-epure.webp';
+import arPratique from '../../assets/illustrations/guide-me/archetypes/archetype-familial.webp';
+import relTransport from '../../assets/illustrations/funnel/relationship/drive_transport.webp';
+import relPlaisir from '../../assets/illustrations/funnel/relationship/drive_plaisir.png';
+import cstrSmallCity from '../../assets/illustrations/funnel/constraints/constraint-small-city.png';
+import cstrLargeFamily from '../../assets/illustrations/funnel/constraints/constraint-large-family.png';
+import cstrGarageCharge from '../../assets/illustrations/funnel/constraints/constraint-garage-charge.png';
+import cstrEcology from '../../assets/illustrations/funnel/constraints/constraint-ecology.png';
+import cstrLongRange from '../../assets/illustrations/funnel/constraints/constraint-long-range.png';
+
+const silhouettes = {
+  citadine: btCitadine.src,
+  compact: btCompact.src,
+  berline: btBerline.src,
+  break: btBreak.src,
+  suv_urbain: btSuvUrbain.src,
+  suv_familial: btSuvFamilial.src,
+  coupe: btCoupe.src,
+  monospace: btMonospace.src,
+};
+
+// Illustrations archétypes (Classe 3 novice, §9.4). ⚠ pratique → fichier « familial ».
+const archetypeIllustrations = {
+  sportif: arSportif.src,
+  elegant: arElegant.src,
+  moderne: arModerne.src,
+  robuste: arRobuste.src,
+  epure: arEpure.src,
+  pratique: arPratique.src,
+};
+const constraintIllustrations = {
+  easy_park: cstrSmallCity.src,
+  bulky_cargo: cstrLargeFamily.src,
+  charging_socket: cstrGarageCharge.src,
+  ecology: cstrEcology.src,
+  long_autonomy: cstrLongRange.src,
+};
+
+const relationshipIllustrations = {
+  transport: relTransport.src,
+  plaisir: relPlaisir.src,
+};
+
+export const prerender = true;
+
+const lang = getLangFromUrl(Astro.url);
+const t = useT(lang);
+
+// Pays par défaut dérivé de la langue (FR → fr). Un sélecteur de pays pourra
+// surcharger plus tard ; le parcours lit $country côté store.
+const country = 'fr';
+
+// Toutes les clés de libellés attendues par QuestionnaireFlow, résolues ici.
+// Cette liste DOIT contenir toute clé utilisée par le composant Vue, sinon le
+// `t()` côté Vue retournera la clé en brut (visible en page).
+//
+// Si tu ajoutes une nouvelle clé i18n utilisée par QuestionnaireFlow ou un de
+// ses sous-composants (HeroResult, AgeComparator, Alternatives, etc.), il faut
+// l'ajouter ici aussi.
+const labelKeys = [
+  // ── Parcours : bandeau, progression, classes ────────────────────────────────
+  'parcours.banner.budget','parcours.banner.usage','parcours.banner.vehicle','parcours.banner.context',
+  'parcours.progress.step',
+  'parcours.class.budget','parcours.class.usage','parcours.class.vehicle','parcours.class.context',
+
+  // ── Classe 1 : budget + priorité ────────────────────────────────────────────
+  'parcours.budget.heading','parcours.budget.hint',
+  'parcours.pref.heading',
+  'parcours.pref.cost.title','parcours.pref.cost.hint','parcours.pref.ratio.title','parcours.pref.ratio.hint',
+  'parcours.pref.premium.title','parcours.pref.premium.hint','parcours.pref.sport.title','parcours.pref.sport.hint',
+  'parcours.pref.eco.title','parcours.pref.eco.hint','parcours.pref.family.title','parcours.pref.family.hint',
+  'parcours.pref.idk.title','parcours.pref.idk.hint',
+
+  // ── Classe 2 : usage ────────────────────────────────────────────────────────
+  'parcours.km.heading','parcours.km.u10.title','parcours.km.u10.hint','parcours.km.m20.title','parcours.km.m20.hint',
+  'parcours.km.m35.title','parcours.km.m35.hint','parcours.km.o35.title','parcours.km.o35.hint',
+  'parcours.trips.heading','parcours.trips.short.title','parcours.trips.short.hint','parcours.trips.mixed.title','parcours.trips.mixed.hint',
+  'parcours.trips.long.title','parcours.trips.long.hint','parcours.trips.vlong.title','parcours.trips.vlong.hint',
+  'parcours.charging.heading','parcours.charging.no.title','parcours.charging.no.hint','parcours.charging.maybe.title','parcours.charging.maybe.hint',
+  'parcours.charging.socket.title','parcours.charging.socket.hint',
+
+  // ── Classe 3 : véhicule ─────────────────────────────────────────────────────
+  'parcours.vehicle.heading','parcours.vehicle.subtitle','parcours.vehicle.limit','parcours.vehicle.modifiers','parcours.vehicle.modifiers_hint',
+  'parcours.vehicle.relationship.heading','parcours.vehicle.relationship.transport','parcours.vehicle.relationship.plaisir',
+  'parcours.bodytype.citadine.title','parcours.bodytype.citadine.hint','parcours.bodytype.compact.title','parcours.bodytype.compact.hint',
+  'parcours.bodytype.berline.title','parcours.bodytype.berline.hint','parcours.bodytype.break.title','parcours.bodytype.break.hint',
+  'parcours.bodytype.suv_urbain.title','parcours.bodytype.suv_urbain.hint','parcours.bodytype.suv_familial.title','parcours.bodytype.suv_familial.hint',
+  'parcours.bodytype.coupe.title','parcours.bodytype.coupe.hint','parcours.bodytype.monospace.title','parcours.bodytype.monospace.hint',
+  'parcours.mod.break','parcours.mod.break_hint','parcours.mod.awd','parcours.mod.awd_hint',
+
+  // ── Classe 4 : contexte ─────────────────────────────────────────────────────
+  'parcours.country.heading','parcours.country.hint',
+  'parcours.country.ch','parcours.country.fr','parcours.country.de','parcours.country.be','parcours.country.nl','parcours.country.it','parcours.country.es',
+  'parcours.age.heading','parcours.age.hint','parcours.age.u22.title','parcours.age.u26.title','parcours.age.u30.title','parcours.age.30.title','parcours.age.40.title','parcours.age.45.title','parcours.age.60.title','parcours.age.70.title',
+  'parcours.region.heading','parcours.region.hint','parcours.region.placeholder','parcours.region.fr_invalid',
+  'parcours.geo.label','parcours.geo.detecting','parcours.geo.detected','parcours.geo.confirm','parcours.geo.yes','parcours.geo.no','parcours.geo.unavailable',
+
+  // ── « Pourquoi ces questions ? » (mini accordions sous chaque classe) ──────
+  'parcours.why.label','parcours.why.budget','parcours.why.usage','parcours.why.vehicle','parcours.why.context',
+
+  // ── Navigation ──────────────────────────────────────────────────────────────
+  'parcours.nav.prev','parcours.nav.next','parcours.nav.submit','parcours.nav.submitting',
+
+  // ── Motorisations (utilisé par Hero, ResultCard, Alternatives) ──────────────
+  'parcours.pt.ice','parcours.pt.hev','parcours.pt.phev','parcours.pt.bev','parcours.pt.die',
+
+  // ── Résultats : Hero (spec §11 réécrite + D-65 strict matching) ────────────
+  'parcours.result.per_month','parcours.result.all_inclusive',
+  'parcours.result.see_details','parcours.result.modify_criteria',
+  'parcours.result.add_to_garage','parcours.result.go_to_garage','parcours.result.see_alternatives_tpl','parcours.result.hide_alternatives',
+  'parcours.result.age_new','parcours.result.age_2','parcours.result.age_5','parcours.result.age_7','parcours.result.age_10',
+  'parcours.result.age_new_long','parcours.result.age_2_long','parcours.result.age_5_long','parcours.result.age_7_long','parcours.result.age_10_long',
+  // Strict segment matching D-65 (V1 v62.13)
+  'parcours.result.strict_badge',
+  'parcours.result.no_match_title_tpl','parcours.result.no_match_alternative_tpl','parcours.result.no_match_advice',
+  // Libellés segments (Hero sous-titre + no_match action card)
+  'parcours.segment.mini','parcours.segment.small','parcours.segment.compact','parcours.segment.saloon',
+  'parcours.segment.executive','parcours.segment.coupe_sport','parcours.segment.mono',
+  'parcours.segment.compact_break','parcours.segment.saloon_break',
+  'parcours.segment.suv_urban','parcours.segment.suv_compact','parcours.segment.suv_family','parcours.segment.suv_large',
+
+  // ── Résultats : Trichotomie V1 align (spec §11.6 — Trichotomy + TrichotomyCard) ──
+  // Question centrale + contrôles fenêtre 3-sur-5
+  'parcours.result.question_tpl','parcours.result.question_subtitle',
+  'parcours.result.reset_view','parcours.result.shift_prev','parcours.result.shift_next',
+  // Mise en valeur topColumn (badge + tag hero)
+  'parcours.result.best_budget_tag','parcours.result.best_budget_badge',
+  // Tags positionnels par colonne (V1 ligne 26207)
+  'parcours.result.tag_best_budget','parcours.result.tag_same_category',
+  'parcours.result.tag_same_model_lower_price','parcours.result.tag_segment_upgrade',
+  'parcours.result.tag_more_car',
+  // Card véhicule (TrichotomyCard) — investissement + économies + filtres + ajouts
+  'parcours.result.investment_label','parcours.result.out_of_strict_budget_label','parcours.result.out_of_strict_budget_intro','parcours.result.save_per_month_vs_new','parcours.result.save_total_vs_new',
+  'parcours.result.also_top_in_tpl','parcours.result.new_ref_tpl','parcours.result.column_empty',
+  // Groupes motorisation (pills E/H/T par card)
+  'parcours.result.pt_group.electric','parcours.result.pt_group.hybrid','parcours.result.pt_group.thermal',
+  // Arguments génériques par groupe motorisation (2 par groupe, Phase 3)
+  'parcours.result.arg.electric_1','parcours.result.arg.electric_2',
+  'parcours.result.arg.hybrid_1','parcours.result.arg.hybrid_2',
+  'parcours.result.arg.thermal_1','parcours.result.arg.thermal_2',
+
+  // ── Résultats : « Pourquoi cette recommandation » (visible par défaut) ─────
+  'parcours.result.why_title','parcours.result.why_synthesis',
+  'parcours.result.why_savings','parcours.result.why_overpay','parcours.result.why_closing',
+
+  // ── Résultats : Sections déroulables (breakdown + méthodo + sources) ───────
+  'parcours.result.details_monthly','parcours.result.details_pt_compare',
+  'parcours.result.details_methodology','parcours.result.details_sources',
+  'parcours.result.details_methodology_soon','parcours.result.details_sources_soon',
+
+  // ── Résultats : clés baseline (utilisées par ResultDetailsAccordions interne) ──
+  'parcours.result.comparison_title','parcours.result.breakdown_title',
+  'parcours.result.col_pt','parcours.result.col_entry','parcours.result.col_monthly','parcours.result.tag',
+  'parcours.result.depr5','parcours.result.energy','parcours.result.maint','parcours.result.rep','parcours.result.monthly_total',
+
+  // ── Variantes novices (§14) ──────────────────────────────────────────────
+  'parcours.nv.usage.heading',
+  'parcours.nv.usage.occasional.title','parcours.nv.usage.occasional.hint',
+  'parcours.nv.usage.regular.title','parcours.nv.usage.regular.hint',
+  'parcours.nv.usage.intensive.title','parcours.nv.usage.intensive.hint',
+  'parcours.nv.archetype.heading','parcours.nv.archetype.hint','parcours.nv.archetype.limit',
+  'parcours.nv.archetype.sportif.title','parcours.nv.archetype.sportif.hint',
+  'parcours.nv.archetype.elegant.title','parcours.nv.archetype.elegant.hint',
+  'parcours.nv.archetype.moderne.title','parcours.nv.archetype.moderne.hint',
+  'parcours.nv.archetype.robuste.title','parcours.nv.archetype.robuste.hint',
+  'parcours.nv.archetype.epure.title','parcours.nv.archetype.epure.hint',
+  'parcours.nv.archetype.pratique.title','parcours.nv.archetype.pratique.hint',
+  'parcours.nv.family.heading',
+  'parcours.nv.family.solo.title','parcours.nv.family.solo.hint',
+  'parcours.nv.family.family.title','parcours.nv.family.family.hint',
+  'parcours.nv.family.large.title','parcours.nv.family.large.hint',
+  'parcours.nv.constraint.heading','parcours.nv.constraint.hint',
+  'parcours.nv.constraint.charging_socket','parcours.nv.constraint.bulky_cargo',
+  'parcours.nv.constraint.ecology','parcours.nv.constraint.long_autonomy','parcours.nv.constraint.easy_park','parcours.nv.constraint.exclusive_note',
+  // ── Résultats novices (§14.10) ────────────────────────────────────────────
+  'parcours.nv.axis.eco.min','parcours.nv.axis.eco.balanced','parcours.nv.axis.eco.accessible',
+  'parcours.nv.axis.family.roomiest','parcours.nv.axis.family.balanced','parcours.nv.axis.family.compact',
+  'parcours.nv.axis.sport.sportiest','parcours.nv.axis.sport.balanced','parcours.nv.axis.sport.comfort',
+  'parcours.nv.axis.statut.prestige','parcours.nv.axis.statut.balanced','parcours.nv.axis.statut.accessible',
+  'parcours.nv.axis.innovation.hightech','parcours.nv.axis.innovation.balanced','parcours.nv.axis.innovation.conventional',
+  'parcours.nv.axis.robustesse.rugged','parcours.nv.axis.robustesse.balanced','parcours.nv.axis.robustesse.urban',
+  'parcours.nv.axis.sobriete.purest','parcours.nv.axis.sobriete.balanced','parcours.nv.axis.sobriete.expressive',
+  'parcours.nv.axis.praticite.versatile','parcours.nv.axis.praticite.balanced','parcours.nv.axis.praticite.minimal',
+  'parcours.nv.axis.mileage.cheapest','parcours.nv.axis.mileage.balanced','parcours.nv.axis.mileage.comfort',
+  'parcours.nv.axis.pt.electric','parcours.nv.axis.pt.hybrid','parcours.nv.axis.pt.thermal',
+  'parcours.nv.axis.pt.hybrid_eco','parcours.nv.axis.pt.thermal_recent','parcours.nv.axis.pt.thermal_proven',
+  'parcours.nv.axis.budget.small','parcours.nv.axis.budget.mid','parcours.nv.axis.budget.large',
+  'parcours.nv.axis.budget.eco_small','parcours.nv.axis.budget.eco_mid','parcours.nv.axis.budget.eco_large',
+  'parcours.nv.axis.budget.family_small','parcours.nv.axis.budget.family_mid','parcours.nv.axis.budget.family_large',
+  'parcours.nv.axis.budget.sport_small','parcours.nv.axis.budget.sport_mid','parcours.nv.axis.budget.sport_large',
+  'parcours.nv.axis.budget.mileage_small','parcours.nv.axis.budget.mileage_mid','parcours.nv.axis.budget.mileage_large',
+  'parcours.nv.results.heading','parcours.nv.results.at_purchase','parcours.nv.results.subtitle_tpl','parcours.nv.results.recommended',
+  'parcours.nv.results.per_month','parcours.nv.results.all_inclusive','parcours.nv.results.choose',
+  'parcours.nv.results.empty',
+  // §14.10.3 / §11.15 — coût (camembert), raisonnement, actions secondaires.
+  'parcours.nv.results.cost_title','parcours.nv.results.view_listings',
+  'parcours.nv.results.view_detailed_label','parcours.nv.results.view_detailed_sub','parcours.nv.results.modify',
+  'parcours.nv.cost.perte_valeur','parcours.nv.cost.energie','parcours.nv.cost.entretien_rep','parcours.nv.cost.assurance_taxes',
+  'parcours.nv.reasoning.answers_title','parcours.nv.reasoning.rationale_title','parcours.nv.reasoning.rationale',
+  'parcours.nv.reasoning.cat_usage','parcours.nv.reasoning.cat_family','parcours.nv.reasoning.cat_constraint',
+
+
+  // ── Erreur ──────────────────────────────────────────────────────────────────
+  'parcours.error',
+] as const;
+
+const labels: Record<string, string> = {};
+for (const k of labelKeys) {
+  // useT est typé sur les clés connues ; cast volontaire pour ce mapping dynamique.
+  labels[k] = (t as (key: string) => string)(k);
+}
+---
+<FunnelLayout
+  lang={lang}
+  title={t('meta.parcours_title' as 'meta.about_title')}
+  description={t('meta.parcours_description' as 'meta.about_description')}
+>
+  <QuestionnaireFlow
+    client:load
+    lang={lang}
+    country={country}
+    labels={labels}
+    illustrations={illustrations}
+    silhouettes={silhouettes}
+    archetypeIllustrations={archetypeIllustrations}
+    relationshipIllustrations={relationshipIllustrations}
+    constraintIllustrations={constraintIllustrations}
+  />
+</FunnelLayout>

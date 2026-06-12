@@ -13,14 +13,17 @@
  */
 import '../../styles/global.css';
 import { LANGUAGES, DEFAULT_LANG, type Lang, pathInLang } from '../../i18n';
+import ConsentBanner from '../molecules/ConsentBanner.astro';
 
 interface Props {
   title: string;
   description?: string;
   lang: Lang;
+  /** Page non indexable (garage, compte…). */
+  noindex?: boolean;
 }
 
-const { title, description, lang } = Astro.props;
+const { title, description, lang, noindex = false } = Astro.props;
 
 // URL canonique de la page courante
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url).toString();
@@ -42,6 +45,7 @@ const xDefaultUrl = new URL(pathInLang(Astro.url.pathname, DEFAULT_LANG), Astro.
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <meta name="description" content={description} />
+  {noindex && <meta name="robots" content="noindex, nofollow" />}
   <title>{title}</title>
 
   <!-- Canonical et hreflang (spec section 4.5) -->
@@ -74,5 +78,15 @@ const xDefaultUrl = new URL(pathInLang(Astro.url.pathname, DEFAULT_LANG), Astro.
 </head>
 <body>
   <slot />
+
+  <ConsentBanner />
+
+  <!-- Tracking comportemental V2 : init global cote client, sur toutes les pages -->
+  <script>
+    import { initTracking } from '../../lib/tracking/track_v2';
+    import { supabase } from '../../lib/supabase-client';
+    import { hasTrackingConsent } from '../../lib/tracking/consent';
+    initTracking({ client: supabase, consentGetter: hasTrackingConsent });
+  </script>
 </body>
 </html>
