@@ -134,6 +134,7 @@ export function calcMonthlyTotal(
   const tco = calcTco({
     pt: car.pt,
     newP: car.newP,
+    evRangeKm: car.wltp_range_km,
     brand: car.brand,
     age,
     km,
@@ -225,6 +226,7 @@ export function calcMonthlyBreakdown(
   const tco = calcTco({
     pt: car.pt,
     newP: car.newP,
+    evRangeKm: car.wltp_range_km,
     brand: car.brand,
     age,
     km,

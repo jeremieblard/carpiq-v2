@@ -74,6 +74,22 @@ const MIN_BEV_RANGE_KM: Partial<Record<TripsCategory, number>> = {
   long: 450,
   vlong: 550,
 };
+
+/**
+ * Exclusion BEV (remplace le malus) : pour un usage longue distance
+ * (trips long/vlong), une BEV avec une autonomie WLTP sous le seuil est
+ * ECARTEE du pool (pas proposee). Autonomie inconnue -> conservee (neutre).
+ * Affecte UNIQUEMENT les BEV. Seuils MIN_BEV_RANGE_KM reglables ci-dessus.
+ */
+function bevExcludedForRange(v: Vehicle, trips: TripsCategory | null): boolean {
+  if (v.pt !== 'bev') return false;
+  if (trips !== 'long' && trips !== 'vlong') return false;
+  const need = MIN_BEV_RANGE_KM[trips] ?? 0;
+  if (need <= 0) return false;
+  const range = v.wltp_range_km;
+  if (typeof range !== 'number' || range <= 0) return false; // inconnue -> on garde
+  return range < need;
+}
 const BEV_RANGE_PENALTY_PER_KM = 0.6;
 function bevRangePenalty(v: Vehicle, trips: TripsCategory | null): number {
   if (v.pt !== 'bev') return 0;
@@ -480,6 +496,7 @@ function buildExtendedPool(
   );
   const passes = (c: Vehicle): boolean => {
     if (!c || !c.id) return false;
+    if (bevExcludedForRange(c, stRef.trips)) return false; // exclusion BEV autonomie longue distance
     if (!isInProductionWindow(c, age)) return false; // passFilters: fenêtre prod (A5)
     if (excludedBrands.size > 0 && excludedBrands.has((c.brand ?? '').toLowerCase()))
       return false; // passFilters: brand_prefs.excluded
@@ -580,8 +597,8 @@ function buildExtendedPool(
     const base = carPrefScore(opt.vehicle, opt.pt, stRef);
     const boost = age > 0 ? segRankBoost(opt.vehicle, budget, age, country) : 0;
     const align = ALIGN_WEIGHT * subjectiveAlignmentOf(opt.vehicle, stRef);
-    const rangePen = bevRangePenalty(opt.vehicle, stRef.trips);
-    scoreOf.set(opt, base + boost + align - rangePen);
+    void bevRangePenalty; // malus remplace par exclusion (cf. bevExcludedForRange)
+    scoreOf.set(opt, base + boost + align);
     moTotalOf.set(opt, calcMonthlyTotal(opt.vehicle, age, stRef, country) || 0);
   }
   // Départage = COÛT dans un BUCKET DE PERTINENCE (demande Jeremie 2026-06-08 ;

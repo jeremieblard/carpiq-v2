@@ -31,7 +31,7 @@ import { annualMaint, repairCost, insMod } from './maintenance';
  * Formule monthly : (depr5 + 5 × (yf + maint + rep)) / 60
  */
 export function calcTco(inputs: TcoInputs): TcoResult {
-  const { pt, newP, brand, age, km, trips, charging, urban, dept, country, driverAge } = inputs;
+  const { pt, newP, brand, age, km, trips, charging, urban, dept, country, driverAge, evRangeKm } = inputs;
 
   // Dépréciation : courbe DEPR statique (cf. cascade pricing en Palier 3)
   const curve = DEPR[pt] ?? DEPR.ice;
@@ -42,7 +42,7 @@ export function calcTco(inputs: TcoInputs): TcoResult {
   const depr5 = purchP - saleP;
 
   // Coûts annuels
-  const yf = fuelCost(pt, trips, km, charging, urban, dept, country);
+  const yf = fuelCost(pt, trips, km, charging, urban, dept, country, evRangeKm);
   const maint = Math.round(annualMaint(pt, brand) * MAINT_MULT[idx] * insMod(driverAge));
   const rep = repairCost(pt, brand, age, trips);
 

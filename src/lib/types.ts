@@ -247,6 +247,7 @@ export interface TcoInputs {
   dept: DeptCode;          // pour bevWinterPen
   country: Country;        // pour fuelCost (getFP/getEP/getEPU)
   driverAge: AgeRange;     // pour insMod (modulation maint)
+  evRangeKm?: number;      // autonomie elec WLTP (km) - pour UF PHEV
 }
 
 /** Inputs explicites pour `recommend` (équivalent V2 de getRec). */
