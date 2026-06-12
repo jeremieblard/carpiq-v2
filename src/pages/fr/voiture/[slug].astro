@@ -166,7 +166,7 @@ const editorial = buildVehicleEditorial({
             ? <span class="veh__fig-value">dès {fmtChf(tco.monthly)} <small>CHF/mois</small></span>
             : <span class="veh__fig-value veh__fig-value--empty">coût bientôt disponible</span>}
           <span class="veh__fig-note">Profil type, marché Suisse ·
-            <a href={`/${lang}/trouver-ma-voiture`}>affiner selon votre profil</a></span>
+            <a href={`/${lang}/parcours`}>affiner selon votre profil</a></span>
         </div>
         {tco ? (
           <div class="veh__fig">
@@ -225,7 +225,7 @@ const editorial = buildVehicleEditorial({
               </tbody>
             </table>
             <p class="veh__muted">Estimation indicative —
-              <a href={`/${lang}/trouver-ma-voiture`}>personnalisez selon votre usage réel</a>.</p>
+              <a href={`/${lang}/parcours`}>personnalisez selon votre usage réel</a>.</p>
           </Fragment>
         ) : (
           <p class="veh__muted">Données de coût en cours d'intégration pour ce modèle.</p>
