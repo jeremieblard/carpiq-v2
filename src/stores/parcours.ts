@@ -39,6 +39,7 @@ import type {
   NoviceConstraint,
 } from '@/lib/novice-mapping';
 import { mapNoviceToCriteria, noviceShapeGroupBodies, noviceUnionSegs, maxTrips, BULKY_BODY } from '@/lib/novice-mapping';
+import type { OriginCountry } from '@/lib/origin';
 import { detectCountry } from '@/lib/country';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -85,6 +86,7 @@ export interface ParcoursAnswers {
   nvArchetypes?: NoviceArchetype[]; // Classe 3 novice — archétypes (1-2, §9.4)
   nvFamily?: NoviceFamily; // Classe 3 novice — famille (§9.4)
   nvConstraints?: NoviceConstraint[]; // Classe 4 novice — contraintes (§10.5)
+  originPrefs?: OriginCountry[]; // Classe 4 contexte — preference pays constructeur (optionnel)
 }
 
 /** Pays : hors questionnaire, vient du sélecteur i18n (contrat §0). */
@@ -263,6 +265,7 @@ export function toScoringStateRef(a: ParcoursAnswers): ScoringStateRef {
     urban: a.urban ?? null, // hors écran spec ; null = défaut moteur
     age,
     dept: (a.dept as DeptCode) ?? null, // hors écran spec ; optionnel
+    origin_prefs: a.originPrefs ?? [], // Classe 4 contexte (les 2 modes via {...a})
   };
 }
 
@@ -399,6 +402,13 @@ export function toggleNoviceConstraint(c: NoviceConstraint): void {
     }
   }
   setAnswer('nvConstraints', next);
+}
+
+/** Toggle preference pays constructeur (Classe 4 contexte). Multi, illimite. */
+export function toggleOriginPref(c: OriginCountry): void {
+  const cur = $answers.get().originPrefs ?? [];
+  const next = cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c];
+  setAnswer('originPrefs', next);
 }
 
 /** Toggle d'un modificateur (awd/break) — Classe 3, conditionnel. */

@@ -31,6 +31,7 @@ import { incForCar } from './incentives';
 import { rankWithRelaxation, type RankedVehicle } from './recommendation';
 import { dbForAge } from './db-builder';
 import { getKm, carPrefScore, segRankBoost, calcMonthlyTotal, calcMonthlyBreakdown } from './scoring';
+import { originExcluded } from './origin';
 import { getBodySegs, _expandSegments, wantsAWD, carHasAWD } from './body-segments';
 import { SEG_RANK } from './constants/segments-meta';
 import type { ScoringStateRef } from './scoring';
@@ -340,6 +341,8 @@ export interface AgeColumn {
 export interface RecResultWithTrichotomy {
   /** Toujours 5 entrées, dans l'ordre d'AGE_GRID. */
   byAge: AgeColumn[];
+  /** true si le filtre origine a ete relache faute de match (note UI). */
+  originRelaxed: boolean;
   /** Index 0-4 de la colonne topColumn (= âge recommandé). */
   topColumnIdx: number;
   /** Indices 0-4 des 3 colonnes visibles par défaut (centrées sur topColumnIdx). */
@@ -496,6 +499,7 @@ function buildExtendedPool(
   );
   const passes = (c: Vehicle): boolean => {
     if (!c || !c.id) return false;
+    if (originExcluded(c.brand, stRef.origin_prefs)) return false; // exclusion preference pays constructeur
     if (bevExcludedForRange(c, stRef.trips)) return false; // exclusion BEV autonomie longue distance
     if (!isInProductionWindow(c, age)) return false; // passFilters: fenêtre prod (A5)
     if (excludedBrands.size > 0 && excludedBrands.has((c.brand ?? '').toLowerCase()))
@@ -833,10 +837,19 @@ export function getRecWithTrichotomy(
   const hasUserSegment = bodySegs.length > 0;
 
   // Étape 1 : calcule 5 colonnes (une par âge)
-  const byAge: AgeColumn[] = AGE_GRID.map((age) => {
-    const r = rankWithRelaxation(DB, stRef, age, country);
-    return buildColumn(age, r.rankings, r.level, stRef, country, bodySegs, lang, DB);
-  });
+  const buildAllAges = (sr: ScoringStateRef & FilterStateRef): AgeColumn[] =>
+    AGE_GRID.map((age) => {
+      const r = rankWithRelaxation(DB, sr, age, country);
+      return buildColumn(age, r.rankings, r.level, sr, country, bodySegs, lang, DB);
+    });
+  let byAge: AgeColumn[] = buildAllAges(stRef);
+  // Repli anti-ecran-vide : si une preference d'origine est posee et qu'AUCUNE
+  // colonne ne ressort (zero match), on relache le filtre origine + flag UI.
+  let originRelaxed = false;
+  if ((stRef.origin_prefs?.length ?? 0) > 0 && byAge.every((c) => !c.top)) {
+    byAge = buildAllAges({ ...stRef, origin_prefs: [] });
+    originRelaxed = true;
+  }
 
   // Étape 2 : trouve topColumnIdx = colonne avec le meilleur top.mo
   let topColumnIdx = -1;
@@ -876,6 +889,7 @@ export function getRecWithTrichotomy(
     byAge,
     topColumnIdx,
     defaultVisibleIdx: getVisibleWindow(topColumnIdx),
+    originRelaxed,
     hasUserSegment,
     refSegment,
   };

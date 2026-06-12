@@ -59,6 +59,9 @@ export interface ScoringStateRef {
    *  prime électrification ADDITIVE par-dessus `pref`, sans l'écraser. Absent ou
    *  false → aucun effet (sans régression). */
   eco_bias?: boolean;
+  /** Preference pays constructeur (Classe 4 contexte). Vide/absent = neutre.
+   *  Non vide = marques hors selection EXCLUES du pool (cf. originExcluded). */
+  origin_prefs?: readonly string[] | null;
   urban: Urban;
   age: AgeRange;
   dept: DeptCode;
