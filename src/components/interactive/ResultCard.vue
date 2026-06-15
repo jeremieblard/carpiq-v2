@@ -57,8 +57,8 @@ const energyType = computed(() => props.labels.powertrains[best.value]);
 const energyDetail = computed<string | null>(() => {
   const car = refCar.value;
   if (!car) return null;
-  if (best.value === 'bev') {
-    return car.wltp_range_km ? `${Math.round(car.wltp_range_km)} km` : null;
+  if ((best.value === 'bev' || best.value === 'phev') && car.wltp_range_km) {
+    return `${Math.round(car.wltp_range_km)} km`;
   }
   return car.fuel_l_100 ? `${nf1.format(car.fuel_l_100)} L/100 km` : null;
 });

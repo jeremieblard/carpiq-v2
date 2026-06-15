@@ -177,7 +177,7 @@ onUnmounted(() => {
   <article class="tc" :class="{ 'tc--highlighted': isHighlighted, 'tc--selected': props.selected }">
     <!-- Header — badge si highlighted, sinon tag positionnel -->
     <header class="tc__head">
-      <p v-if="isHighlighted" class="tc__badge" aria-label="Recommandation principale">
+      <p v-if="isHighlighted && !column.isFallback" class="tc__badge" aria-label="Recommandation principale">
         ✓ {{ labels.bestBudgetBadge }}
       </p>
       <p v-else class="tc__tag">{{ tagText }}</p>

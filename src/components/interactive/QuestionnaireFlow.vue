@@ -686,13 +686,6 @@ onMounted(() => {
     >
       {{ t('parcours.origin.relaxed_note') }}
     </p>
-    <p
-      v-if="recResult?.bevRangeExcluded"
-      role="status"
-      style="margin:0 0 1rem;padding:.7rem 1rem;border-radius:.75rem;background:var(--color-sky-50,#e0f2fe);border:1px solid var(--color-sky-200,#bae6fd);color:var(--color-ink,#1a1a1a);font-size:var(--text-sm,.9rem);line-height:1.4;"
-    >
-      {{ t('parcours.bev.range_note') }}
-    </p>
     <NoviceResults
       v-if="entryMode === 'novice'"
       :heading="unifiedResultsHeading"
