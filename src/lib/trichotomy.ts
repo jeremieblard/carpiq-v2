@@ -508,12 +508,21 @@ function buildExtendedPool(
       return false; // passFilters: brand_prefs.excluded
     const segs = c.seg ?? [];
     const allBreak = segs.length > 0 && segs.every((s) => BREAK_SEGS.has(s));
+    // AWD : priorite au flag catalogue (drivetrains.*.awd, pose par db-builder) ;
+    // repli sur l heuristique nom/pros pour les entrees sans donnee drivetrain.
+    const carAwd = (c as { awd?: boolean }).awd ?? carHasAWD(c);
     if (hasSegs) {
       if (!carMatchesSegs(c, bodySegs)) return false; // segOk: match segment
       if (!wantsBreak && allBreak) return false; // segOk: A4 exclusion break
-      if (awdWanted && !carHasAWD(c)) return false; // segOk: A6 AWD
+      if (awdWanted && !carAwd) return false; // segOk: A6 AWD (flag catalogue)
     } else {
       if (!wantsBreak && allBreak) return false; // segOk: A4 break par défaut
+      // Fix bug "B" (2026-06-15) : modificateurs (break/AWD) coches SANS
+      // carrosserie de base => getBodySegs renvoie [] => hasSegs=false, donc
+      // ni break ni AWD n etaient imposes (une e-C3 traction passait en
+      // "break + AWD"). On impose les modificateurs ici, via les flags.
+      if (wantsBreak && !segs.some((sg) => BREAK_SEGS.has(sg))) return false;
+      if (awdWanted && !carAwd) return false;
     }
     return true;
   };

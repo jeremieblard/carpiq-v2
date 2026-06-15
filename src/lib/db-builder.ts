@@ -218,6 +218,7 @@ export function buildDbFromCatalog(): Vehicle[] {
           engine_id: cfg.engine,
           model_family: entry.model_family,
           subjective_scores: entry.subjective_scores,
+          awd: Boolean(dt?.awd),
           source: 'canonical',
         });
       }
@@ -245,6 +246,7 @@ export function buildDbFromCatalog(): Vehicle[] {
         engine_id: item.engine_id ?? undefined,
         model_family: entry.model_family,
         subjective_scores: entry.subjective_scores,
+        awd: Object.values(entry.drivetrains ?? {}).some((d) => d && d.awd),
         source: 'legacy_fallback',
       });
     }

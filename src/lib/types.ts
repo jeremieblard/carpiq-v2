@@ -173,6 +173,8 @@ export interface Vehicle {
   pt: Powertrain;
   seg: Segment[];
   newP: number;
+  /** Modele propose en transmission integrale (catalogue drivetrains.*.awd). */
+  awd?: boolean;
 
   // Dimensions
   length_cm?: number;
