@@ -110,6 +110,11 @@ const de = {
         long_autonomy: 'Reichweite für lange Strecken',
       },
       axis: {
+        statut: { prestige: 'Am prestigeträchtigsten', balanced: 'Ausgewogener Status', accessible: 'Am zugänglichsten' },
+        innovation: { hightech: 'Am hightechsten', balanced: 'Ausgewogene Technik', conventional: 'Eher konventionell' },
+        robustesse: { rugged: 'Am robustesten', balanced: 'Ausgewogen vielseitig', urban: 'Eher urban' },
+        sobriete: { purest: 'Puristisches Design', balanced: 'Gut ausgewogen', expressive: 'Ausdrucksstärker' },
+        praticite: { versatile: 'Am vielseitigsten', balanced: 'Gut ausgewogen', minimal: 'Minimalistischer' },
         eco: { min: 'Minimaler Fußabdruck', balanced: 'Guter ökologischer Kompromiss', accessible: 'Am erschwinglichsten' },
         family: { roomiest: 'Am geräumigsten', balanced: 'Ausgewogen für die Familie', compact: 'Kompakt und funktional' },
         sport: { sportiest: 'Am sportlichsten', balanced: 'Ausgewogen dynamisch', comfort: 'Komfort an erster Stelle' },
@@ -240,6 +245,25 @@ const de = {
       heading: 'Ihr Bezirk (optional)',
       hint: 'Verfeinert die Berechnung (Versicherung, Winterbedingungen für Elektro).',
       invalid: 'Bezirkscode nicht erkannt — die Berechnung verwendet einen nationalen Durchschnitt.',
+    },
+    // Herkunftspraeferenz Hersteller (Klasse 4 Kontext, optional)
+    origin: {
+      heading: 'Ihre bevorzugte Markenherkunft',
+      hint: 'Optional',
+      fr: 'Frankreich',
+      de: 'Deutschland',
+      it: 'Italien',
+      se: 'Schweden',
+      es: 'Spanien',
+      gb: 'Vereinigtes Königreich',
+      jp: 'Japan',
+      kr: 'Südkorea',
+      us: 'USA',
+      cn: 'China',
+      relaxed_note: 'Kein Fahrzeug aus dem/den gewählten Land/Ländern passt zu Ihren übrigen Kriterien — hier die nächstgelegenen Optionen.',
+    },
+    bev: {
+      range_note: 'Für Langstreckennutzung wurden Elektrofahrzeuge mit geringer Reichweite ausgeschlossen.',
     },
     country: {
       heading: 'Ihr Land',

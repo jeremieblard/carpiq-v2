@@ -343,6 +343,8 @@ export interface RecResultWithTrichotomy {
   byAge: AgeColumn[];
   /** true si le filtre origine a ete relache faute de match (note UI). */
   originRelaxed: boolean;
+  /** true si des VE faible autonomie ont ete ecartes (profil longue distance). */
+  bevRangeExcluded: boolean;
   /** Index 0-4 de la colonne topColumn (= âge recommandé). */
   topColumnIdx: number;
   /** Indices 0-4 des 3 colonnes visibles par défaut (centrées sur topColumnIdx). */
@@ -850,6 +852,10 @@ export function getRecWithTrichotomy(
     byAge = buildAllAges({ ...stRef, origin_prefs: [] });
     originRelaxed = true;
   }
+  // Note BEV : des VE faible autonomie ont-ils ete ecartes pour ce profil ?
+  const bevRangeExcluded =
+    (stRef.trips === 'long' || stRef.trips === 'vlong') &&
+    DB.some((c) => bevExcludedForRange(c, stRef.trips));
 
   // Étape 2 : trouve topColumnIdx = colonne avec le meilleur top.mo
   let topColumnIdx = -1;
@@ -890,6 +896,7 @@ export function getRecWithTrichotomy(
     topColumnIdx,
     defaultVisibleIdx: getVisibleWindow(topColumnIdx),
     originRelaxed,
+    bevRangeExcluded,
     hasUserSegment,
     refSegment,
   };

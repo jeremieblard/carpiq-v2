@@ -66,6 +66,7 @@ import FunnelBanner from './FunnelBanner.vue';
 import CardChoiceArchetype from './CardChoiceArchetype.vue';
 import CardChoiceTransportPlaisir from './CardChoiceTransportPlaisir.vue';
 import CardChoiceConstraints from './CardChoiceConstraints.vue';
+import CardChoiceOrigin from './CardChoiceOrigin.vue';
 import NoviceResults from './NoviceResults.vue';
 import ResultCostPanel from './ResultCostPanel.vue';
 import { noviceSegments } from '@/lib/tco-breakdown-ui';
@@ -75,10 +76,12 @@ import {
   PREF_CHOICES, KM_CHOICES, TRIPS_CHOICES,
   AGE_CHOICES, BODY_TYPE_CHOICES, COUNTRY_CHOICES,
   NOVICE_USAGE_CHOICES, ARCHETYPE_CHOICES, NOVICE_FAMILY_CHOICES, NOVICE_CONSTRAINT_CHOICES,
+  ORIGIN_CHOICES,
   hasRegionSelector, type RegionCountry,
   type BodyTypeUX,
 } from '@/stores/choice-defs';
 import type { NoviceArchetype, NoviceConstraint } from '@/lib/novice-mapping';
+import type { OriginCountry } from '@/lib/origin';
 import { addToGarage } from '@/stores/garage';
 import { resolveVehicleRef } from '@/lib/vehicleSlugMap';
 import { initTracking, trackV2, trackBehavioralEvent_v2, flushTracking } from '@/lib/tracking/track_v2';
@@ -336,6 +339,9 @@ const relationshipOptions = computed(() => [
 ]);
 const constraintTitles = computed(() =>
   Object.fromEntries(NOVICE_CONSTRAINT_CHOICES.map((c) => [c.value, t(c.labelKey)])) as Record<NoviceConstraint, string>,
+);
+const originTitles = computed(() =>
+  Object.fromEntries(ORIGIN_CHOICES.map((c) => [c.value, t(c.labelKey)])) as Record<OriginCountry, string>,
 );
 const bannerTitle = computed(() => t(`parcours.banner.${currentClass.value}`));
 const BANNER_POSITIONS: Record<ClassId, string> = {
@@ -673,6 +679,20 @@ onMounted(() => {
       :style="{ backgroundImage: `url(${props.illustrations.results.d})` }"
       aria-hidden="true"
     />
+    <p
+      v-if="recResult?.originRelaxed"
+      role="status"
+      style="margin:0 0 1rem;padding:.7rem 1rem;border-radius:.75rem;background:var(--color-amber-50,#fef3c7);border:1px solid var(--color-amber-200,#fde68a);color:var(--color-ink,#1a1a1a);font-size:var(--text-sm,.9rem);line-height:1.4;"
+    >
+      {{ t('parcours.origin.relaxed_note') }}
+    </p>
+    <p
+      v-if="recResult?.bevRangeExcluded"
+      role="status"
+      style="margin:0 0 1rem;padding:.7rem 1rem;border-radius:.75rem;background:var(--color-sky-50,#e0f2fe);border:1px solid var(--color-sky-200,#bae6fd);color:var(--color-ink,#1a1a1a);font-size:var(--text-sm,.9rem);line-height:1.4;"
+    >
+      {{ t('parcours.bev.range_note') }}
+    </p>
     <NoviceResults
       v-if="entryMode === 'novice'"
       :heading="unifiedResultsHeading"
@@ -874,6 +894,12 @@ onMounted(() => {
           :fr-invalid="t('parcours.region.fr_invalid')"
         />
       </template>
+      <div class="qf__gap" />
+      <CardChoiceOrigin
+        :heading="t('parcours.origin.heading')"
+        :hint="t('parcours.origin.hint')"
+        :titles="originTitles"
+      />
       <div class="qf__gap" />
       <!-- Âge demandé dans TOUS les modes (impacte assurance/TCO) — §10.5 maj. -->
       <CardChoiceSingle

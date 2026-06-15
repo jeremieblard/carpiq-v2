@@ -110,6 +110,11 @@ const es = {
         long_autonomy: 'Autonomía para trayectos largos',
       },
       axis: {
+        statut: { prestige: 'El más prestigioso', balanced: 'Estatus equilibrado', accessible: 'El más accesible' },
+        innovation: { hightech: 'El más tecnológico', balanced: 'Tecnología equilibrada', conventional: 'Más convencional' },
+        robustesse: { rugged: 'El más robusto', balanced: 'Polivalente equilibrado', urban: 'Más urbano' },
+        sobriete: { purest: 'Diseño más sobrio', balanced: 'Bien equilibrado', expressive: 'Más expresivo' },
+        praticite: { versatile: 'El más polivalente', balanced: 'Bien equilibrado', minimal: 'Más minimalista' },
         eco: { min: 'Huella mínima', balanced: 'Buen equilibrio ecológico', accessible: 'Lo más asequible' },
         family: { roomiest: 'El más espacioso', balanced: 'Equilibrado para la familia', compact: 'Compacto y funcional' },
         sport: { sportiest: 'El más deportivo', balanced: 'Equilibrado dinámico', comfort: 'Confort prioritario' },
@@ -240,6 +245,25 @@ const es = {
       heading: 'Tu provincia (opcional)',
       hint: 'Afina el cálculo (seguro, condiciones invernales para el eléctrico).',
       invalid: 'Código de provincia no reconocido — el cálculo usará una media nacional.',
+    },
+    // Preferencia de origen del fabricante (Clase 4 contexto, opcional)
+    origin: {
+      heading: 'Tu preferencia de origen de la marca',
+      hint: 'Opcional',
+      fr: 'Francia',
+      de: 'Alemania',
+      it: 'Italia',
+      se: 'Suecia',
+      es: 'España',
+      gb: 'Reino Unido',
+      jp: 'Japón',
+      kr: 'Corea del Sur',
+      us: 'EE. UU.',
+      cn: 'China',
+      relaxed_note: 'Ningún vehículo del país/países elegido(s) cumple tus otros criterios — estas son las opciones más cercanas.',
+    },
+    bev: {
+      range_note: 'Para uso de larga distancia, se han excluido los vehículos eléctricos de baja autonomía.',
     },
     country: {
       heading: 'Tu país',

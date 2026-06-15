@@ -109,6 +109,11 @@ const it = {
         long_autonomy: 'Autonomia per i lunghi tragitti',
       },
       axis: {
+        statut: { prestige: 'Il più prestigioso', balanced: 'Status equilibrato', accessible: 'Il più accessibile' },
+        innovation: { hightech: 'Il più tecnologico', balanced: 'Tecnologia equilibrata', conventional: 'Più convenzionale' },
+        robustesse: { rugged: 'Il più robusto', balanced: 'Polivalente equilibrato', urban: 'Più urbano' },
+        sobriete: { purest: 'Design più essenziale', balanced: 'Ben equilibrato', expressive: 'Più espressivo' },
+        praticite: { versatile: 'Il più versatile', balanced: 'Ben equilibrato', minimal: 'Più minimalista' },
         eco: { min: 'Impronta minima', balanced: 'Buon compromesso ecologico', accessible: 'Il più accessibile' },
         family: { roomiest: 'Il più spazioso', balanced: 'Equilibrato per la famiglia', compact: 'Compatto e funzionale' },
         sport: { sportiest: 'Il più sportivo', balanced: 'Equilibrato dinamico', comfort: 'Comfort prioritario' },
@@ -239,6 +244,25 @@ const it = {
       heading: 'La tua provincia (facoltativo)',
       hint: 'Affina il calcolo (assicurazione, condizioni invernali per l’elettrico).',
       invalid: 'Codice provincia non riconosciuto — il calcolo userà una media nazionale.',
+    },
+    // Preferenza di origine del costruttore (Classe 4 contesto, opzionale)
+    origin: {
+      heading: 'La tua preferenza per l\u2019origine del marchio',
+      hint: 'Opzionale',
+      fr: 'Francia',
+      de: 'Germania',
+      it: 'Italia',
+      se: 'Svezia',
+      es: 'Spagna',
+      gb: 'Regno Unito',
+      jp: 'Giappone',
+      kr: 'Corea del Sud',
+      us: 'Stati Uniti',
+      cn: 'Cina',
+      relaxed_note: 'Nessun veicolo del/dei paese/i scelto/i corrisponde agli altri criteri — ecco le opzioni più vicine.',
+    },
+    bev: {
+      range_note: 'Per un uso a lunga percorrenza, i veicoli elettrici a bassa autonomia sono stati esclusi.',
     },
     country: {
       heading: 'Il tuo paese',

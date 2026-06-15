@@ -117,6 +117,11 @@ const fr = {
         exclusive_note: 'Les deux premières options (taille du véhicule) sont mutuellement exclusives : choisir l\u2019une désélectionne l\u2019autre.',
       },
       axis: {
+        statut: { prestige: 'Le plus prestigieux', balanced: 'Bon compromis statut', accessible: 'Le plus accessible' },
+        innovation: { hightech: 'Le plus high-tech', balanced: 'Bon compromis techno', conventional: 'Plus conventionnel' },
+        robustesse: { rugged: 'Le plus robuste', balanced: 'Bon compromis polyvalent', urban: 'Plutôt urbain' },
+        sobriete: { purest: 'Design le plus épuré', balanced: 'Bon équilibre', expressive: 'Plus expressif' },
+        praticite: { versatile: 'Le plus polyvalent', balanced: 'Bon compromis', minimal: 'Plus minimaliste' },
         eco: { min: 'Empreinte minimale', balanced: 'Bon compromis écologique', accessible: 'Le plus accessible' },
         family: { roomiest: 'Le plus spacieux', balanced: 'Équilibré famille', compact: 'Compact fonctionnel' },
         sport: { sportiest: 'Le plus sportif', balanced: 'Équilibré dynamique', comfort: 'Confort prioritaire' },
@@ -254,6 +259,25 @@ const fr = {
       heading: 'Votre département (optionnel)',
       hint: 'Affine le calcul (assurance, conditions hivernales pour l\u2019électrique).',
       invalid: 'Code département non reconnu \u2014 le calcul utilisera une moyenne nationale.',
+    },
+    // Préférence pays constructeur (Classe 4 contexte, optionnel)
+    origin: {
+      heading: 'Votre préférence d\u2019origine de la marque',
+      hint: 'Optionnel',
+      fr: 'France',
+      de: 'Allemagne',
+      it: 'Italie',
+      se: 'Suède',
+      es: 'Espagne',
+      gb: 'Royaume-Uni',
+      jp: 'Japon',
+      kr: 'Corée du Sud',
+      us: 'États-Unis',
+      cn: 'Chine',
+      relaxed_note: 'Aucun véhicule du/des pays choisi(s) ne correspond à vos autres critères — voici les plus proches.',
+    },
+    bev: {
+      range_note: 'Pour un usage longue distance, les véhicules électriques à faible autonomie ont été écartés.',
     },
     country: {
       heading: 'Votre pays',

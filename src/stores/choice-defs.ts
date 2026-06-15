@@ -23,6 +23,7 @@ import type {
   TripsCategory,
   Charging,
 } from '@/lib/types';
+import type { OriginCountry } from '@/lib/origin';
 
 export interface ChoiceDef<V extends string> {
   value: V;
@@ -228,4 +229,18 @@ export const NOVICE_CONSTRAINT_CHOICES: readonly ChoiceDef<NoviceConstraint>[] =
   { value: 'charging_socket', labelKey: 'parcours.nv.constraint.charging_socket' },
   { value: 'ecology', labelKey: 'parcours.nv.constraint.ecology' },
   { value: 'long_autonomy', labelKey: 'parcours.nv.constraint.long_autonomy' },
+] as const;
+
+// ── Classe 4 contexte — préférence pays constructeur (optionnel) ─────────────
+export const ORIGIN_CHOICES: readonly ChoiceDef<OriginCountry>[] = [
+  { value: 'fr', labelKey: 'parcours.origin.fr' },
+  { value: 'de', labelKey: 'parcours.origin.de' },
+  { value: 'it', labelKey: 'parcours.origin.it' },
+  { value: 'se', labelKey: 'parcours.origin.se' },
+  { value: 'es', labelKey: 'parcours.origin.es' },
+  { value: 'gb', labelKey: 'parcours.origin.gb' },
+  { value: 'jp', labelKey: 'parcours.origin.jp' },
+  { value: 'kr', labelKey: 'parcours.origin.kr' },
+  { value: 'us', labelKey: 'parcours.origin.us' },
+  { value: 'cn', labelKey: 'parcours.origin.cn' },
 ] as const;

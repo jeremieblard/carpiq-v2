@@ -90,6 +90,11 @@ const en: Dictionary = {
         long_autonomy: 'Range for long trips',
       },
       axis: {
+        statut: { prestige: 'Most prestigious', balanced: 'Balanced status', accessible: 'Most accessible' },
+        innovation: { hightech: 'Most high-tech', balanced: 'Balanced tech', conventional: 'More conventional' },
+        robustesse: { rugged: 'Most rugged', balanced: 'Balanced all-rounder', urban: 'More urban' },
+        sobriete: { purest: 'Purest design', balanced: 'Well balanced', expressive: 'More expressive' },
+        praticite: { versatile: 'Most versatile', balanced: 'Well balanced', minimal: 'More minimal' },
         eco: { min: 'Minimal footprint', balanced: 'Good eco balance', accessible: 'Most affordable' },
         family: { roomiest: 'Roomiest', balanced: 'Family balanced', compact: 'Functional compact' },
         sport: { sportiest: 'Sportiest', balanced: 'Dynamic balance', comfort: 'Comfort first' },
@@ -226,6 +231,25 @@ const en: Dictionary = {
       heading: 'Your department (optional)',
       hint: 'Refines the calculation (insurance, winter conditions for electric).',
       invalid: 'Department code not recognised \u2014 a national average will be used.',
+    },
+    // Manufacturer country preference (Class 4 context, optional)
+    origin: {
+      heading: 'Your preferred brand origin',
+      hint: 'Optional',
+      fr: 'France',
+      de: 'Germany',
+      it: 'Italy',
+      se: 'Sweden',
+      es: 'Spain',
+      gb: 'United Kingdom',
+      jp: 'Japan',
+      kr: 'South Korea',
+      us: 'United States',
+      cn: 'China',
+      relaxed_note: 'No vehicle from your chosen country matches your other criteria — here are the closest options.',
+    },
+    bev: {
+      range_note: 'For long-distance use, low-range electric vehicles have been set aside.',
     },
     country: {
       heading: 'Your country',

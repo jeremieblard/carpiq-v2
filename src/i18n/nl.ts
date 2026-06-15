@@ -110,6 +110,11 @@ const nl = {
         long_autonomy: 'Actieradius voor lange ritten',
       },
       axis: {
+        statut: { prestige: 'Meest prestigieus', balanced: 'Gebalanceerde status', accessible: 'Meest toegankelijk' },
+        innovation: { hightech: 'Meest hightech', balanced: 'Gebalanceerde techniek', conventional: 'Conventioneler' },
+        robustesse: { rugged: 'Meest robuust', balanced: 'Gebalanceerd veelzijdig', urban: 'Stedelijker' },
+        sobriete: { purest: 'Puurste design', balanced: 'Goed gebalanceerd', expressive: 'Expressiever' },
+        praticite: { versatile: 'Meest veelzijdig', balanced: 'Goed gebalanceerd', minimal: 'Minimalistischer' },
         eco: { min: 'Minimale voetafdruk', balanced: 'Goed ecologisch compromis', accessible: 'Het meest betaalbaar' },
         family: { roomiest: 'Het ruimst', balanced: 'Gebalanceerd voor het gezin', compact: 'Compact en functioneel' },
         sport: { sportiest: 'Het sportiefst', balanced: 'Gebalanceerd dynamisch', comfort: 'Comfort voorop' },
@@ -240,6 +245,25 @@ const nl = {
       heading: 'Uw regio (optioneel)',
       hint: 'Verfijnt de berekening (verzekering, winteromstandigheden voor elektrisch).',
       invalid: 'Regiocode niet herkend — de berekening gebruikt een nationaal gemiddelde.',
+    },
+    // Herkomstvoorkeur fabrikant (Klasse 4 context, optioneel)
+    origin: {
+      heading: 'Uw voorkeur voor de herkomst van het merk',
+      hint: 'Optioneel',
+      fr: 'Frankrijk',
+      de: 'Duitsland',
+      it: 'Italië',
+      se: 'Zweden',
+      es: 'Spanje',
+      gb: 'Verenigd Koninkrijk',
+      jp: 'Japan',
+      kr: 'Zuid-Korea',
+      us: 'VS',
+      cn: 'China',
+      relaxed_note: 'Geen voertuig uit het/de gekozen land(en) voldoet aan uw overige criteria — hier de dichtstbijzijnde opties.',
+    },
+    bev: {
+      range_note: 'Voor langeafstandsgebruik zijn elektrische voertuigen met beperkt bereik weggelaten.',
     },
     country: {
       heading: 'Uw land',
